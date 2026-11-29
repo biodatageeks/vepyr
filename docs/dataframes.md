@@ -299,6 +299,13 @@ Anything else (a float literal, a range compared to another column, a cast,
 an `|` *inside* a range conjunct) is not pushed down and is applied by Polars
 after annotation, which is still correct, just not faster.
 
+A pushed-down filter also decides which cache files a query needs: only the
+Parquet shards of the selected contigs are opened. A cache downloaded for some
+chromosomes (`vepyr download-cache --chrom 22`) therefore serves a query
+restricted to them, on an input that carries other chromosomes too. A query
+with no region filter, or with one that is not pushed down, reads every contig
+of the input and fails on the first one whose shard is missing.
+
 Without a tabix/CSI index next to the input a `RuntimeWarning` is emitted:
 the whole file is parsed once to find which contigs it carries and once more
 to filter it before annotation, and only the selected rows are annotated. On Merged and RefSeq caches a range costs one

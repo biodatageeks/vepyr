@@ -72,6 +72,20 @@ def _collect_opts(seen):
     return seen[1:]
 
 
+def test_schema_probe_selects_no_contig(fake_engine):
+    """The probe must not make the engine open the shards of any contig.
+
+    At annotate() time no filter is known, so a probe planned over the whole
+    input needs the cache shards of an input contig the query may never read
+    (#314). Its only region names a contig no input has.
+    """
+    import vepyr
+
+    vepyr.annotate(INPUT_VCF, CACHE_DIR, reference_fasta=REFERENCE_FASTA)
+    (probe,) = fake_engine
+    assert probe["regions"] == [vepyr._SCHEMA_PROBE_REGION]
+
+
 def test_genomic_predicate_becomes_regions(fake_engine):
     import vepyr
 
