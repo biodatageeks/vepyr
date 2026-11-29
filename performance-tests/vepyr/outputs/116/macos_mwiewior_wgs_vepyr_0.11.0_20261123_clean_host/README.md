@@ -1,6 +1,6 @@
 # vepyr 0.11.0, HG002 whole genome, merged cache, macOS, clean host (2026-11-23)
 
-Source of the macOS vepyr times in the paper's supplementary Table 17, Figure 1E and the main text,
+Source of the macOS vepyr times in the paper's supplementary Table S19, Figure 1E and the main text,
 via `data/wgs_scaling.csv` in the paper repository. HG002 (chromosomes 1-22, 4,096,123 records), merged
 release-116 cache, `--everything`, plain VCF, Apple M3 Max, AC power.
 
@@ -16,7 +16,7 @@ of uptime, with 16 GB in swap and Spotlight's indexer using up to 47 GB, identic
 
 `run_clean_host.zsh` (`ENGINES=vepyr`) ran two harnesses one after the other:
 
-1. `engine-harness/`: the command of the engine comparison (supplement Table 35):
+1. `engine-harness/`: the command of the engine comparison (supplement Table S37):
    `python -c vepyr.annotate(...)` under `/usr/bin/time -l`. One discarded 8-worker run, then three
    repeats in the orders 8-4-2-1, 1-2-4-8, 8-4-2-1. Per-contig checksums at 1 and 8 workers.
 2. `raw/`: the worker-scaling harness `run_vepyr_worker_scaling.py` of vepyr PR #293 (record count
