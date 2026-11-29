@@ -9,10 +9,10 @@ logarithmic time axis:
   Table 22), and its filter_vep time is not reported separately;
 * filter_vep alone (hollow circle);
 * vepyr: annotation and the Polars filter in one lazy query, the slowest of its three outputs
-  (collect, sink_vcf, sink_parquet), as in Supplementary Tables 21-26 (filled circle).
+  (collect, sink_vcf, sink_parquet), as in Supplementary Tables 22-27 (filled circle).
 
 The values are read from data/raw/polars_chr22_v0110_e2e{,_sliced}.csv, the files that also
-give Supplementary Tables 21-26 (tools/make_numbers.py, polars_values). Speed-ups are computed
+give Supplementary Tables 22-27 (tools/make_numbers.py, polars_values). Speed-ups are computed
 from the unrounded times and rounded half up, as everywhere in the paper.
 
     python build_e2e.py [--render]
@@ -40,8 +40,8 @@ PROCESSES = "8"
 EXAMPLES = (
     ("R1", "R1", "5 Mb region (VEP on region only)"),
     ("Q5", "Q5", "high impact"),
-    ("Q10", "Q10", "rare, protein-altering, canonical"),
-    ("P4", "P4", "plugin: ClinVar pathogenic"),
+    ("Q10", "Q10", "rare, protein-altering, canonical or MANE"),
+    ("P4", "P4", "plugin: ClinVar matches ``pathogenic''"),
 )
 WIDTH = 432
 INK, GREY, LIGHT, VEP = "#111111", "#666666", "#dddddd", "#666666"
@@ -53,7 +53,7 @@ def half_up(x: float, places: int = 0) -> Decimal:
 
 
 def secs(x: float) -> str:
-    """Seconds as in Supplementary Tables 22-26 (make_numbers.secs): 2 decimals below 10 s,
+    """Seconds as in Supplementary Tables 23-27 (make_numbers.secs): 2 decimals below 10 s,
     1 below 1,000 s."""
     return f"{half_up(x, 2 if x < 10 else 1 if x < 1000 else 0):,} s"
 

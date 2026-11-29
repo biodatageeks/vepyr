@@ -205,7 +205,7 @@ CONTIGS = {
 
 
 def engine_values(path: Path = ENGINE_RUNS) -> dict[str, str]:
-    """Supplementary Table 36 from the raw runs (macOS, Apple M3 Max, 2026-11-20/21; the measured
+    """Supplementary Table 37 from the raw runs (macOS, Apple M3 Max, 2026-11-20/21; the measured
     rows of the run log of ~/research/benchmarks/engines-two-modes-20261120).
 
     engines.<hg002|clinvar>.<merged|ensembl>.<perchrom|whole>.<vepyr|veprs|fastvep>.<field>:
@@ -366,7 +366,7 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
 
 
 def pushdown_values(path: Path = PUSHDOWN) -> dict[str, str]:
-    """Supplementary Tables 28 and 29 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; median of
+    """Supplementary Tables 29 and 30 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; median of
     three runs per cell in the raw file): pushdown.<query>.<output>.w<workers>.{without,with}
     (s, 2 decimals) and .speedup (without / with, 1 decimal); and the ranges quoted in the main
     text, pushdown.w<workers>.<region|projection>.{min,max} of the speed-ups."""
@@ -398,7 +398,7 @@ def rows_of(path: Path) -> list[dict]:
 
 
 def polars_values() -> dict[str, str]:
-    """Supplementary Tables 20-27 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; medians of
+    """Supplementary Tables 21-28 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; medians of
     three runs in the raw files) and the end-to-end ranges quoted in the main text.
 
     vepmatrix.<mode>.p<processes>.{median,min,max}   VEP alone (Table 20)
@@ -492,7 +492,7 @@ CONC_ENGINES = {
 
 
 def concordance_values() -> dict[str, str]:
-    """Supplementary Tables 33 and 34 and the concordance percentages of the main text and
+    """Supplementary Tables 34 and 35 and the concordance percentages of the main text and
     Figure 1A (HG002 and ClinVar, compared with VEP 116.0 by the engine-comparison tool; vepyr
     main 524c6b1 and fastVEP main aa5e5ee, whose output equals that of vepyr 0.11.0 and fastVEP 0.6.1).
 
@@ -551,7 +551,7 @@ def concordance_values() -> dict[str, str]:
 
 
 def fields_values(path: Path = FIELDS_FILLED) -> dict[str, str]:
-    """Supplementary Table 37 and the "Fields filled" row of Figure 1A: per-chromosome scans of the
+    """Supplementary Table 38 and the "Fields filled" row of Figure 1A: per-chromosome scans of the
     whole-genome HG002 outputs (fields declared in the header, fields with a value in at least one
     record). vepyr uses the VEP scan: its record lines are identical to VEP's.
 
@@ -730,7 +730,7 @@ def tiering_values() -> dict[str, str]:
 def parity_values(
     path: Path = ROOT / "data/raw/wgs_parity_v0110.csv",
 ) -> dict[str, str]:
-    """Supplementary Table 32: strict MD5 comparison with VEP 116.0 on HG002, one row per report
+    """Supplementary Table 33: strict MD5 comparison with VEP 116.0 on HG002, one row per report
     (extracted from vepyr performance-tests/paper-0.11.0/vepyr-0110-supplement-20261121/parity).
     parity.<set>.{records,matching,chromosomes,version}; for the transcript-selection set (pick)
     parity.pick.{profiles,records_each,matching_each}."""

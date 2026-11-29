@@ -52,9 +52,9 @@
 \draw[f1c111111,line width=0.33pt,-{Triangle[length=1.32pt,width=1.32pt]}] (440,855.75) -- (510,855.75);
 \path[fill=white,draw=f1c111111,line width=0.3pt] (1210,695.75) rectangle (2050,835.75);
 \node[anchor=base west,text=f1c111111,font=\fontsize{3.8}{4.55}\selectfont\sffamily\bfseries] at (1230,730.15) {Annotation using vepyr};
-\node[anchor=base west,text=f1c111111,font=\fontsize{3.38}{4.06}\selectfont\ttfamily] at (1230,765.2) {lf~=~vepyr.annotate(son\_vcf,~cache,};
-\node[anchor=base west,text=f1c111111,font=\fontsize{3.38}{4.06}\selectfont\ttfamily] at (1230,791.23) {~~~~~~~~plugins=["clinvar",~"spliceai",};
-\node[anchor=base west,text=f1c111111,font=\fontsize{3.38}{4.06}\selectfont\ttfamily] at (1230,817.27) {~~~~~~~~~~~~~~~~~"alphamissense",~"cadd"])};
+\node[anchor=base west,text=f1c111111,font=\fontsize{3.38}{4.06}\selectfont\ttfamily] at (1230,765.2) {lf~=~vepyr.annotate(son\_vcf,~cache,~reference\_fasta=fasta,};
+\node[anchor=base west,text=f1c111111,font=\fontsize{3.38}{4.06}\selectfont\ttfamily] at (1230,791.23) {~~~~~~~~plugin\_cache\_root=plugin\_cache,~plugins=["clinvar",};
+\node[anchor=base west,text=f1c111111,font=\fontsize{3.38}{4.06}\selectfont\ttfamily] at (1230,817.27) {~~~~~~~~"spliceai",~"alphamissense",~"cadd"])};
 \path[fill=white,draw=f1c111111,line width=0.3pt] (1210,869.75) rectangle (2050,1045.75);
 \node[anchor=base west,text=f1c111111,font=\fontsize{3.8}{4.55}\selectfont\sffamily\bfseries] at (1230,900.15) {Query using polars-{}bio};
 \node[anchor=base west,text=f1c111111,font=\fontsize{3.3}{3.96}\selectfont\ttfamily] at (1230,931.25) {plof~=~lf.filter(is\_mane~\&~is\_plof)};
@@ -910,7 +910,7 @@
 \node[anchor=base,text=f1c666666,font=\fontsize{2.31}{2.77}\selectfont\sffamily] at (1662.47,2839.86) {1.45 s};
 \node[anchor=base,text=f1c666666,font=\fontsize{2.31}{2.77}\selectfont\sffamily] at (1896.21,2839.86) {138.5 s};
 \node[anchor=base east,text=f1c111111,font=\fontsize{3.14}{3.76}\selectfont\sffamily\bfseries] at (2028,2819.69) {96\ensuremath{\times}};
-\node[anchor=base west,text=f1c111111,font=\fontsize{2.64}{3.17}\selectfont\sffamily\bfseries] at (1604,2894.59) {Q10  rare, protein-{}altering, canonical};
+\node[anchor=base west,text=f1c111111,font=\fontsize{2.64}{3.17}\selectfont\sffamily\bfseries] at (1604,2894.59) {Q10  rare, protein-{}altering, canonical or MANE};
 \draw[f1cDDDDDD,line width=0.66pt] (1662.79,2923.75) -- (1898.72,2923.75);
 \path[fill=white,draw=f1c666666,line width=0.36pt,rounded corners=1.16pt] (1848.08,2916.75) rectangle (1862.08,2930.75);
 \path[fill=white,draw=f1c666666,line width=0.36pt] (1890.72,2915.75) rectangle (1906.72,2931.75);
@@ -918,7 +918,7 @@
 \node[anchor=base,text=f1c666666,font=\fontsize{2.31}{2.77}\selectfont\sffamily] at (1662.79,2950.86) {1.46 s};
 \node[anchor=base,text=f1c666666,font=\fontsize{2.31}{2.77}\selectfont\sffamily] at (1898.72,2950.86) {145.4 s};
 \node[anchor=base east,text=f1c111111,font=\fontsize{3.14}{3.76}\selectfont\sffamily\bfseries] at (2028,2930.69) {100\ensuremath{\times}};
-\node[anchor=base west,text=f1c111111,font=\fontsize{2.64}{3.17}\selectfont\sffamily\bfseries] at (1604,3005.59) {P4  plugin: ClinVar pathogenic};
+\node[anchor=base west,text=f1c111111,font=\fontsize{2.64}{3.17}\selectfont\sffamily\bfseries] at (1604,3005.59) {P4  plugin: ClinVar matches ``pathogenic''};
 \draw[f1cDDDDDD,line width=0.66pt] (1712.5,3034.75) -- (1926.76,3034.75);
 \path[fill=white,draw=f1c666666,line width=0.36pt,rounded corners=1.16pt] (1854.6,3027.75) rectangle (1868.6,3041.75);
 \path[fill=white,draw=f1c666666,line width=0.36pt] (1918.76,3026.75) rectangle (1934.76,3042.75);
