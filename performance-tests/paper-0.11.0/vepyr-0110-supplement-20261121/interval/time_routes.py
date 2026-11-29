@@ -1,4 +1,4 @@
-"""Wall time of the interval-overlap routes of supplement Table 12 (one warm-up, then five runs each).
+"""Wall time of the interval-overlap routes of supplement Table S7 (one warm-up, then five runs each).
 
 Usage: time_routes.py <venv bin dir> <label>   (run in the directory with the quick-start files)
 Routes: 1 polars-bio in one process; 2 vepyr annotate (4 workers) + bcftools + bedtools; 3 bcftools + bedtools on the
