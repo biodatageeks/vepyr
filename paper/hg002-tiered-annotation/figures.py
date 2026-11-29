@@ -10,6 +10,7 @@ vector PDFs (and PNG previews) to figures/. Monochrome, to match Figure 1.
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -23,6 +24,14 @@ import polars as pl  # noqa: E402
 HERE = Path(__file__).resolve().parent
 RESULTS = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "results"
 FIGURES = RESULTS / "figures" if len(sys.argv) > 1 else HERE / "figures"
+# Each PDF records the SHA-256 of the summary.json of the run it is drawn from, so that the
+# paper repository can check that its copy of Figure S4 matches its copy of the results.
+# Without a creation date, the same results give the same PDF.
+PDF_METADATA = {
+    "Keywords": "results-sha256 "
+    + hashlib.sha256((RESULTS / "summary.json").read_bytes()).hexdigest(),
+    "CreationDate": None,
+}
 
 INK = "#111111"
 MID = "#6b6b6b"
@@ -57,7 +66,7 @@ plt.rcParams.update(
 
 def save(fig: plt.Figure, name: str) -> None:
     FIGURES.mkdir(exist_ok=True)
-    fig.savefig(FIGURES / f"{name}.pdf", bbox_inches="tight")
+    fig.savefig(FIGURES / f"{name}.pdf", bbox_inches="tight", metadata=PDF_METADATA)
     fig.savefig(FIGURES / f"{name}.png", bbox_inches="tight", dpi=200)
     plt.close(fig)
 
