@@ -121,8 +121,8 @@ def p_value(p: Decimal) -> str:
 def clean_host_medians(path: Path = CLEAN_HOST) -> dict[str, dict[str, Decimal]]:
     """vepyr 0.11.0, HG002, merged cache, whole VCF, macOS: per worker count the median over the
     measured runs (phase r1-r3, valid) of wall time, CPU time (user + system) and peak RSS (GiB).
-    These are the vepyr values of Table 19, Figure 1E, the main text, the HG002 merged-cache
-    whole-VCF row of Table 37, Figure 1A and the abstract."""
+    These are the vepyr values of Table S19, Figure 1E, the main text, the HG002 merged-cache
+    whole-VCF row of Table S37, Figure 1A and the abstract."""
     runs: dict[str, list[dict]] = {}
     for r in csv.DictReader(path.open(newline="")):
         if r["phase"] != "warmup" and r["valid"] == "1" and r["engine"] == "vepyr":
@@ -205,7 +205,7 @@ CONTIGS = {
 
 
 def engine_values(path: Path = ENGINE_RUNS) -> dict[str, str]:
-    """Supplementary Table 37 from the raw runs (macOS, Apple M3 Max, 2026-11-20/21; the measured
+    """Supplementary Table S37 from the raw runs (macOS, Apple M3 Max, 2026-11-20/21; the measured
     rows of the run log of ~/research/benchmarks/engines-two-modes-20261120).
 
     engines.<hg002|clinvar>.<merged|ensembl>.<perchrom|whole>.<vepyr|veprs|fastvep>.<field>:
@@ -366,7 +366,7 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
 
 
 def pushdown_values(path: Path = PUSHDOWN) -> dict[str, str]:
-    """Supplementary Tables 29 and 30 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; median of
+    """Supplementary Tables S29 and S30 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; median of
     three runs per cell in the raw file): pushdown.<query>.<output>.w<workers>.{without,with}
     (s, 2 decimals) and .speedup (without / with, 1 decimal); and the ranges quoted in the main
     text, pushdown.w<workers>.<region|projection>.{min,max} of the speed-ups."""
@@ -398,16 +398,16 @@ def rows_of(path: Path) -> list[dict]:
 
 
 def polars_values() -> dict[str, str]:
-    """Supplementary Tables 21-28 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; medians of
+    """Supplementary Tables S21-S28 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; medians of
     three runs in the raw files) and the end-to-end ranges quoted in the main text.
 
-    vepmatrix.<mode>.p<processes>.{median,min,max}   VEP alone (Table 21)
+    vepmatrix.<mode>.p<processes>.{median,min,max}   VEP alone (Table S21)
     e2e.<query>.p<processes>.{vep,collect,vcf,parquet} and .{collect,vcf,parquet}_x
-                                                     VEP + filter_vep vs vepyr (Tables 23-26)
-    e2esum.<group>.p<processes>, e2esum.<group>.queries   medians per query group (Table 22)
+                                                     VEP + filter_vep vs vepyr (Tables S23-S26)
+    e2esum.<group>.p<processes>, e2esum.<group>.queries   medians per query group (Table S22)
     e2esum.sliced.p<processes>, e2esum.sliced.queries     region queries vs sliced VEP
-    sliced.<query>.p<processes>.{sliced,whole,slowest,speedup}   (Table 23)
-    filteronly.<query>.{rows,fv,pl,speedup,rss}            filtering only (Table 28)
+    sliced.<query>.p<processes>.{sliced,whole,slowest,speedup}   (Table S23)
+    filteronly.<query>.{rows,fv,pl,speedup,rss}            filtering only (Table S28)
     e2e.text.nonregion.p<processes>.{min,max}, e2e.text.sliced.{min,max}, e2e.queries,
     e2e.text.sliced.individual.{min,max}, e2e.nonregion_queries   main text
     Ratios are computed from the unrounded medians; every value is rounded half up."""
@@ -492,7 +492,7 @@ CONC_ENGINES = {
 
 
 def concordance_values() -> dict[str, str]:
-    """Supplementary Tables 34 and 35 and the concordance percentages of the main text and
+    """Supplementary Tables S34 and S35 and the concordance percentages of the main text and
     Figure 1A (HG002 and ClinVar, compared with VEP 116.0 by the engine-comparison tool; vepyr
     main 524c6b1 and fastVEP main aa5e5ee, whose output equals that of vepyr 0.11.0 and fastVEP 0.6.1).
 
@@ -500,7 +500,7 @@ def concordance_values() -> dict[str, str]:
     (row MD5 matches), allmatch (records whose CSQ entries agree in every shared field), na (records
     without CSQ, ALT=*), withcsq, mean (mean matching fields, 2 decimals), compared (fields compared),
     missing, extra (CSQ entries), unequal (records with a different number of entries), pct1, pct0
-    (allmatch in % of withcsq, 1 and 0 decimals). Table 36: mism.<data set>.<cache>.<engine>.r<rank>.
+    (allmatch in % of withcsq, 1 and 0 decimals). Table S36: mism.<data set>.<cache>.<engine>.r<rank>.
     {field,rows}, the shared fields with the most records with an unequal value, and .n."""
     vals: dict[str, str] = {}
     for cache, (totals, mismatches) in CONCORDANCE.items():
@@ -534,7 +534,7 @@ def concordance_values() -> dict[str, str]:
             pct = Decimal(n["allmatch"]) / n["withcsq"] * 100
             vals[f"{k}.pct1"] = fixed(pct, 1)
             vals[f"{k}.pct0"] = fixed(pct, 0)
-        # Table 36: shared fields ranked by records with an unequal value
+        # Table S36: shared fields ranked by records with an unequal value
         for g in json.loads(mismatches.read_text())["groups"]:
             if g["engine"] not in CONC_ENGINES:
                 continue
@@ -551,7 +551,7 @@ def concordance_values() -> dict[str, str]:
 
 
 def fields_values(path: Path = FIELDS_FILLED) -> dict[str, str]:
-    """Supplementary Table 38 and the "Fields filled" row of Figure 1A: per-chromosome scans of the
+    """Supplementary Table S38 and the "Fields filled" row of Figure 1A: per-chromosome scans of the
     whole-genome HG002 outputs (fields declared in the header, fields with a value in at least one
     record). vepyr uses the VEP scan: its record lines are identical to VEP's.
 
@@ -660,13 +660,13 @@ def figure1(data: str) -> tuple[dict[Path, str], list[str]]:
     panel_a.DATA_TEX = data  # the table uses \\val; it is measured with these values
     import build_performance  # noqa: PLC0415
 
-    build_performance.WGS_ROWS = read_wgs()  # panel E: the same values as Table 19
+    build_performance.WGS_ROWS = read_wgs()  # panel E: the same values as Table S19
     files = {ROOT / rel: text for rel, text in build_tikz.render().items()}
     return files, list(panel_a.warnings)
 
 
 def supplement_run_values() -> dict[str, str]:
-    """Interval-overlap routes (chr22), writer memory (chr1) and the worker sweep (Table 20;
+    """Interval-overlap routes (chr22), writer memory (chr1) and the worker sweep (Table S20;
     chr22 and chr1, three caches), vepyr 0.11.0 on macOS.
     interval.<polarsbio|vepyr|bcftools>.{runs,median,min,max}; writer.<collect|parquet|vcf>.rss
     (GiB, median of three runs); workers.<chr22|chr1>.<ensembl|merged|refseq>.w<n> (s) and
@@ -730,7 +730,7 @@ def tiering_values() -> dict[str, str]:
 def parity_values(
     path: Path = ROOT / "data/raw/wgs_parity_v0110.csv",
 ) -> dict[str, str]:
-    """Supplementary Table 33: strict MD5 comparison with VEP 116.0 on HG002, one row per report
+    """Supplementary Table S33: strict MD5 comparison with VEP 116.0 on HG002, one row per report
     (extracted from vepyr performance-tests/paper-0.11.0/vepyr-0110-supplement-20261121/parity).
     parity.<set>.{records,matching,chromosomes,version}; for the transcript-selection set (pick)
     parity.pick.{profiles,records_each,matching_each}."""

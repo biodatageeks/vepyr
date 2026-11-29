@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# Panel E is drawn from data/wgs_scaling.csv, the file that also gives supplement Table 19 and
+# Panel E is drawn from data/wgs_scaling.csv, the file that also gives supplement Table S19 and
 # the main-text times.
 DATA = HERE.parents[1] / "data/wgs_scaling.csv"
 # What the paper CSV measures (HG002 chr1-22, merged cache 116, vepyr 0.11.0); the figure labels
@@ -114,7 +114,7 @@ def half_up(x, places=0):
 
 
 def format_time(seconds, tool):
-    """Endpoint labels in seconds, as Table 19 and the text: VEP whole seconds, vepyr 1 decimal."""
+    """Endpoint labels in seconds, as Table S19 and the text: VEP whole seconds, vepyr 1 decimal."""
     return f"{half_up(seconds, 0 if tool == 'Ensembl VEP' else 1):,} s"
 
 
