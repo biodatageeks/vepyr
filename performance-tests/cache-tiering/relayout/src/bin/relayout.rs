@@ -1,7 +1,7 @@
 //! relayout --input IN.parquet --output OUT.parquet --layout tiered|sorted [--batch-rows 8192]
 use std::path::PathBuf;
 
-use relayout::{relayout, Layout};
+use relayout::{Layout, relayout};
 
 fn main() -> relayout::Res<()> {
     let args: Vec<String> = std::env::args().collect();
