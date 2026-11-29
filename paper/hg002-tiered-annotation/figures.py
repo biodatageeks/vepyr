@@ -312,6 +312,9 @@ def summary() -> None:
         0, named=True
     )
     plof = summ.filter(pl.col("category") == "All pLoF, MANE Select").row(0, named=True)
+    # The two most constrained deciles: the legend gives the share of variants in
+    # them, and the Fisher test compares these shares.
+    b.axvspan(0.5, 2.5, color="#efefef", linewidth=0, zorder=0)
     for name, color, label, row in (
         ("Rare synonymous (reference)", LIGHT, "rare synonymous", syn),
         ("All pLoF, MANE Select", INK, "pLoF", plof),
@@ -327,6 +330,7 @@ def summary() -> None:
             label=f"{label} {100 * row['frac_constrained']:.1f}%",
         )
     b.set_xticks(range(1, 11))
+    b.set_xlim(0.5, 10.5)
     b.tick_params(axis="x", labelsize=6.5)
     b.set_xlabel("LOEUF decile (1 = most constrained)")
     b.set_ylabel("% of variants")
