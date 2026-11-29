@@ -15,7 +15,7 @@ Inputs, all in the paper repository:
 |---|---|
 | A | `panel_a.py` (the table cells; its size is measured with pdflatex into `generated/figure1-panel-a-size.txt`) |
 | B | `data/figure1/hg002-tiered-annotation/` (results of the vepyr analysis `paper/hg002-tiered-annotation`) |
-| E | `data/wgs_scaling.csv` (also Supplementary Table S19 and the main-text times) |
+| E | `data/wgs_scaling.csv` (also Supplementary Table tab:wgs and the main-text times) |
 | C1 logos | `figures/logos-bw/` (read by LaTeX) |
 
 Panel A's table is LaTeX (`\figonetable`), typeset by the paper itself. The layout needs its size:

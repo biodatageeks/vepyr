@@ -1,15 +1,55 @@
 {
+  "chroms": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22"
+  ],
   "variants": 4096123,
   "mane_records": 1787380,
   "lof": {
     "plof_variants": 158,
     "hc_variants": 57,
     "hc_rare": 10,
+    "hc_rare_af_lt1": 8,
+    "hc_rare_no_af": 2,
     "hc_common": 47,
     "hc_hom": 12,
     "hc_rare_hom": 1,
     "hc_genes": 52,
-    "flagged_variants": 100
+    "hc_spliceai_unscored": 7,
+    "hc_spliceai_unscored_genes": [
+      "CHMP4C",
+      "GREP1",
+      "HLA-DQB1",
+      "MARCHF7",
+      "OR5M3",
+      "PEX5",
+      "RBBP6"
+    ],
+    "flagged_variants": 100,
+    "not_assessable": 1,
+    "not_assessable_genes": [
+      "ZNF778"
+    ]
   },
   "clinvar_plp_variants": 1,
   "clinvar_plp_het": 1,
@@ -17,7 +57,7 @@
   "clinvar_plp_ar_het": 0,
   "biallelic_genes": 1,
   "mane_genes": 18352,
-  "mane_genes_lt90": 1134,
+  "mane_genes_lt90": 1141,
   "clingen_genes": 2328,
   "clingen_genes_lt90": 85,
   "clingen_genes_lt50": 20,
@@ -29,17 +69,17 @@
     "ICOSLG"
   ],
   "inheritance_counts": {
-    "unresolved": 1,
     "paternal": 3,
-    "maternal": 5,
-    "both": 1
+    "unresolved": 1,
+    "both": 1,
+    "maternal": 5
   },
   "seconds": {
-    "tier3_reads": 46.1,
-    "tier3_reads_all": 68.5,
-    "parent_vcf_reads": 23.8,
-    "explode_mane": 16.1,
-    "total": 87.6
+    "tier3_reads": 24.0,
+    "tier3_reads_all": 41.5,
+    "parent_vcf_reads": 19.0,
+    "explode_mane": 15.7,
+    "total": 61.6
   },
   "versions": {
     "vepyr": "0.11.0",

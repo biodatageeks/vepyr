@@ -17,7 +17,10 @@ latexmkrc runs it before every compile, locally and on Overleaf.
 Every run also reads the project's .tex files and reports
   - a \\val{key} that this script does not define (a typo, or a value not yet in a CSV);
   - a number typed by hand (a time such as 3:15, a decimal, or a speed-up such as 97$\\times$)
-    inside a tabular that otherwise takes its values from \\val, i.e. a cell that was missed.
+    inside a tabular that otherwise takes its values from \\val, i.e. a cell that was missed;
+  - a supplementary table number typed by hand (Table~S19): the main text takes it from
+    \\val{supp.tab.<name>}, which this script numbers from the supplement's \\label{tab:<name>};
+  - Figure S4 (figS_hg002_summary.pdf) drawn from other results than the trio data here.
 With --check these reports or an out-of-date generated file (e.g. data.tex or Figure 1 not
 regenerated after a change in data/) make the script exit with status 1.
 
@@ -30,6 +33,7 @@ files written there are saved to the project and reach git with the next sync).
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 import statistics
@@ -121,8 +125,8 @@ def p_value(p: Decimal) -> str:
 def clean_host_medians(path: Path = CLEAN_HOST) -> dict[str, dict[str, Decimal]]:
     """vepyr 0.11.0, HG002, merged cache, whole VCF, macOS: per worker count the median over the
     measured runs (phase r1-r3, valid) of wall time, CPU time (user + system) and peak RSS (GiB).
-    These are the vepyr values of Table S19, Figure 1E, the main text, the HG002 merged-cache
-    whole-VCF row of Table S37, Figure 1A and the abstract."""
+    These are the vepyr values of Table tab:wgs, Figure 1E, the main text, the HG002 merged-cache
+    whole-VCF row of Table tab:engineperf, Figure 1A and the abstract."""
     runs: dict[str, list[dict]] = {}
     for r in csv.DictReader(path.open(newline="")):
         if r["phase"] != "warmup" and r["valid"] == "1" and r["engine"] == "vepyr":
@@ -205,7 +209,7 @@ CONTIGS = {
 
 
 def engine_values(path: Path = ENGINE_RUNS) -> dict[str, str]:
-    """Supplementary Table S37 from the raw runs (macOS, Apple M3 Max, 2026-11-20/21; the measured
+    """Supplementary Table tab:engineperf from the raw runs (macOS, Apple M3 Max, 2026-11-20/21; the measured
     rows of the run log of ~/research/benchmarks/engines-two-modes-20261120).
 
     engines.<hg002|clinvar>.<merged|ensembl>.<perchrom|whole>.<vepyr|veprs|fastvep>.<field>:
@@ -286,7 +290,10 @@ def engine_values(path: Path = ENGINE_RUNS) -> dict[str, str]:
 def trio_values(path: Path = TRIO) -> dict[str, str]:
     """trio.*: the GIAB trio analysis of Figure 1B and Supplementary Section 4.7 (annotation of
     HG002 with plugins, then queries with polars-bio over 12 files read from URLs). Times in
-    seconds, 1 decimal; LOEUF shares in %, 1 decimal; trio.loeuf.plof_p for math mode."""
+    seconds, 1 decimal; LOEUF shares in %, 1 decimal; trio.loeuf.plof_p for math mode;
+    trio.flag.<filter>: pLoF variants flagged by each filter (Table tab:lofflags, lof_flags.tsv);
+    trio.funnel.<step>: variants remaining after each step (funnel.tsv, Figure S4a and Table
+    tab:lofflags)."""
     annotate = json.loads((path / "annotate.json").read_text())
     summary = json.loads((path / "summary.json").read_text())
     sources = json.loads((path / "sources.json").read_text())
@@ -331,6 +338,67 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
         raise SystemExit(
             f"{path.name}: annotate.json, summary.json and session.json name different vepyr versions"
         )
+    # A smoke run (HG002_CHROMS) covers some chromosomes only; the text reports chromosomes 1-22.
+    autosomes = [str(c) for c in range(1, 23)]
+    if any(d.get("chroms") != autosomes for d in (annotate, summary, session)):
+        raise SystemExit(
+            f"{path.name}: the results are not of a run over chromosomes 1-22 (smoke run?)"
+        )
+    # The supplement names the genes behind these counts.
+    if lof["not_assessable_genes"] != ["ZNF778"]:
+        raise SystemExit(
+            f"{path.name}: the text names ZNF778 as the pLoF variant that cannot be assessed, found {lof['not_assessable_genes']}"
+        )
+    if lof["hc_rare"] != lof["hc_rare_af_lt1"] + lof["hc_rare_no_af"]:
+        raise SystemExit(f"{path.name}: hc_rare is not hc_rare_af_lt1 + hc_rare_no_af")
+    # Table tab:lofflags has one row per filter, in this order and with these tiers.
+    flags = list(
+        csv.DictReader((path / "lof_flags.tsv").open(newline=""), delimiter="\t")
+    )
+    expected = [
+        ("last_exon", "1"),
+        ("ref_minor", "1"),
+        ("spliceai", "2"),
+        ("clinvar_benign", "2"),
+        ("50bp", "3"),
+        ("segdup", "3"),
+        ("lowmap", "3"),
+    ]
+    if [(f["flag"], f["tier"]) for f in flags] != expected:
+        raise SystemExit(
+            f"{path.name}/lof_flags.tsv: Table tab:lofflags lists the filters {expected}"
+        )
+    # funnel.tsv: all variants, coding or splice-site, pLoF, then after the filters of tiers 1-3
+    funnel = list(
+        csv.DictReader((path / "funnel.tsv").open(newline=""), delimiter="\t")
+    )
+    steps = ["input", "coding", "plof", "tier1", "tier2", "tier3"]
+    if [f["tier"] for f in funnel] != [
+        "input",
+        "tier 1",
+        "tier 1",
+        "tier 1",
+        "tier 2",
+        "tier 3",
+    ]:
+        raise SystemExit(
+            f"{path.name}/funnel.tsv: Table tab:lofflags expects the steps {steps}"
+        )
+    remaining = {step: int(f["variants"]) for step, f in zip(steps, funnel)}
+    if (remaining["input"], remaining["plof"], remaining["tier3"]) != (
+        summary["variants"],
+        lof["plof_variants"],
+        lof["hc_variants"],
+    ):
+        raise SystemExit(f"{path.name}: funnel.tsv does not agree with summary.json")
+    # flagged + kept + not assessable = pLoF (each pLoF variant has one MANE Select record)
+    if (
+        lof["flagged_variants"] + lof["hc_variants"] + lof["not_assessable"]
+        != lof["plof_variants"]
+    ):
+        raise SystemExit(
+            f"{path.name}: flagged + kept + not assessable is not the number of pLoF variants"
+        )
     return {
         "trio.vepyr_version": annotate["vepyr"],
         "trio.files_s": fixed(sum(Decimal(repr(s["seconds"])) for s in sources), 1),
@@ -341,6 +409,13 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
         "trio.hc": f"{lof['hc_variants']:,}",
         "trio.hc_genes": f"{lof['hc_genes']:,}",
         "trio.hc_rare": f"{lof['hc_rare']:,}",
+        "trio.hc_rare_af_lt1": f"{lof['hc_rare_af_lt1']:,}",
+        "trio.hc_rare_no_af": f"{lof['hc_rare_no_af']:,}",
+        "trio.hc_spliceai_unscored": f"{lof['hc_spliceai_unscored']:,}",
+        "trio.flagged": f"{lof['flagged_variants']:,}",
+        **{f"trio.flag.{f['flag']}": f"{int(f['variants']):,}" for f in flags},
+        **{f"trio.funnel.{step}": f"{n:,}" for step, n in remaining.items()},
+        "trio.not_assessable": f"{lof['not_assessable']:,}",
         "trio.hc_rare_resolved": str(
             sum(n for k, n in inheritance.items() if k != "unresolved")
         ),
@@ -350,6 +425,10 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
         "trio.plp_asj_pct": fixed(asj * 100, 2),
         "trio.loeuf.plof_pct": fixed(Decimal(plof["frac_constrained"]) * 100, 1),
         "trio.loeuf.syn_pct": fixed(Decimal(syn["frac_constrained"]) * 100, 1),
+        "trio.loeuf.plof_k": f"{int(plof['n_constrained']):,}",
+        "trio.loeuf.plof_n": f"{int(plof['n']):,}",
+        "trio.loeuf.syn_k": f"{int(syn['n_constrained']):,}",
+        "trio.loeuf.syn_n": f"{int(syn['n']):,}",
         "trio.loeuf.plof_p": p_value(Decimal(plof["fisher_p"])),
         "trio.annotate_s": fixed(ann, 1),
         "trio.queries_s": fixed(queries, 1),
@@ -366,7 +445,7 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
 
 
 def pushdown_values(path: Path = PUSHDOWN) -> dict[str, str]:
-    """Supplementary Tables S29 and S30 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; median of
+    """Supplementary Tables tab:pushdown1 and tab:pushdown8 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; median of
     three runs per cell in the raw file): pushdown.<query>.<output>.w<workers>.{without,with}
     (s, 2 decimals) and .speedup (without / with, 1 decimal); and the ranges quoted in the main
     text, pushdown.w<workers>.<region|projection>.{min,max} of the speed-ups."""
@@ -398,16 +477,16 @@ def rows_of(path: Path) -> list[dict]:
 
 
 def polars_values() -> dict[str, str]:
-    """Supplementary Tables S21-S28 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; medians of
+    """Supplementary Tables tab:vepmatrix to tab:filteronly (vepyr 0.11.0, HG002 chr22, merged cache, macOS; medians of
     three runs in the raw files) and the end-to-end ranges quoted in the main text.
 
-    vepmatrix.<mode>.p<processes>.{median,min,max}   VEP alone (Table S21)
+    vepmatrix.<mode>.p<processes>.{median,min,max}   VEP alone (Table tab:vepmatrix)
     e2e.<query>.p<processes>.{vep,collect,vcf,parquet} and .{collect,vcf,parquet}_x
-                                                     VEP + filter_vep vs vepyr (Tables S23-S26)
-    e2esum.<group>.p<processes>, e2esum.<group>.queries   medians per query group (Table S22)
+                                                     VEP + filter_vep vs vepyr (Tables tab:sliced to tab:e2e4)
+    e2esum.<group>.p<processes>, e2esum.<group>.queries   medians per query group (Table tab:summary)
     e2esum.sliced.p<processes>, e2esum.sliced.queries     region queries vs sliced VEP
-    sliced.<query>.p<processes>.{sliced,whole,slowest,speedup}   (Table S23)
-    filteronly.<query>.{rows,fv,pl,speedup,rss}            filtering only (Table S28)
+    sliced.<query>.p<processes>.{sliced,whole,slowest,speedup}   (Table tab:sliced)
+    filteronly.<query>.{rows,fv,pl,speedup,rss}            filtering only (Table tab:filteronly)
     e2e.text.nonregion.p<processes>.{min,max}, e2e.text.sliced.{min,max}, e2e.queries,
     e2e.text.sliced.individual.{min,max}, e2e.nonregion_queries   main text
     Ratios are computed from the unrounded medians; every value is rounded half up."""
@@ -492,7 +571,7 @@ CONC_ENGINES = {
 
 
 def concordance_values() -> dict[str, str]:
-    """Supplementary Tables S34 and S35 and the concordance percentages of the main text and
+    """Supplementary Tables tab:engineconc and tab:enginecov and the concordance percentages of the main text and
     Figure 1A (HG002 and ClinVar, compared with VEP 116.0 by the engine-comparison tool; vepyr
     main 524c6b1 and fastVEP main aa5e5ee, whose output equals that of vepyr 0.11.0 and fastVEP 0.6.1).
 
@@ -500,7 +579,7 @@ def concordance_values() -> dict[str, str]:
     (row MD5 matches), allmatch (records whose CSQ entries agree in every shared field), na (records
     without CSQ, ALT=*), withcsq, mean (mean matching fields, 2 decimals), compared (fields compared),
     missing, extra (CSQ entries), unequal (records with a different number of entries), pct1, pct0
-    (allmatch in % of withcsq, 1 and 0 decimals). Table S36: mism.<data set>.<cache>.<engine>.r<rank>.
+    (allmatch in % of withcsq, 1 and 0 decimals). Table tab:enginefields: mism.<data set>.<cache>.<engine>.r<rank>.
     {field,rows}, the shared fields with the most records with an unequal value, and .n."""
     vals: dict[str, str] = {}
     for cache, (totals, mismatches) in CONCORDANCE.items():
@@ -534,7 +613,7 @@ def concordance_values() -> dict[str, str]:
             pct = Decimal(n["allmatch"]) / n["withcsq"] * 100
             vals[f"{k}.pct1"] = fixed(pct, 1)
             vals[f"{k}.pct0"] = fixed(pct, 0)
-        # Table S36: shared fields ranked by records with an unequal value
+        # Table tab:enginefields: shared fields ranked by records with an unequal value
         for g in json.loads(mismatches.read_text())["groups"]:
             if g["engine"] not in CONC_ENGINES:
                 continue
@@ -551,7 +630,7 @@ def concordance_values() -> dict[str, str]:
 
 
 def fields_values(path: Path = FIELDS_FILLED) -> dict[str, str]:
-    """Supplementary Table S38 and the "Fields filled" row of Figure 1A: per-chromosome scans of the
+    """Supplementary Table tab:enginefilled and the "Fields filled" row of Figure 1A: per-chromosome scans of the
     whole-genome HG002 outputs (fields declared in the header, fields with a value in at least one
     record). vepyr uses the VEP scan: its record lines are identical to VEP's.
 
@@ -660,13 +739,13 @@ def figure1(data: str) -> tuple[dict[Path, str], list[str]]:
     panel_a.DATA_TEX = data  # the table uses \\val; it is measured with these values
     import build_performance  # noqa: PLC0415
 
-    build_performance.WGS_ROWS = read_wgs()  # panel E: the same values as Table S19
+    build_performance.WGS_ROWS = read_wgs()  # panel E: the same values as Table tab:wgs
     files = {ROOT / rel: text for rel, text in build_tikz.render().items()}
     return files, list(panel_a.warnings)
 
 
 def supplement_run_values() -> dict[str, str]:
-    """Interval-overlap routes (chr22), writer memory (chr1) and the worker sweep (Table S20;
+    """Interval-overlap routes (chr22), writer memory (chr1) and the worker sweep (Table tab:workers;
     chr22 and chr1, three caches), vepyr 0.11.0 on macOS.
     interval.<polarsbio|vepyr|bcftools>.{runs,median,min,max}; writer.<collect|parquet|vcf>.rss
     (GiB, median of three runs); workers.<chr22|chr1>.<ensembl|merged|refseq>.w<n> (s) and
@@ -730,7 +809,7 @@ def tiering_values() -> dict[str, str]:
 def parity_values(
     path: Path = ROOT / "data/raw/wgs_parity_v0110.csv",
 ) -> dict[str, str]:
-    """Supplementary Table S33: strict MD5 comparison with VEP 116.0 on HG002, one row per report
+    """Supplementary Table tab:wgsparity: strict MD5 comparison with VEP 116.0 on HG002, one row per report
     (extracted from vepyr performance-tests/paper-0.11.0/vepyr-0110-supplement-20261121/parity).
     parity.<set>.{records,matching,chromosomes,version}; for the transcript-selection set (pick)
     parity.pick.{profiles,records_each,matching_each}."""
@@ -817,6 +896,79 @@ def tool_values() -> dict[str, str]:
     return vals
 
 
+SUPPLEMENT = ROOT / "supplementary/vepyr-supplementary.tex"
+TRIO_FIGURE = ROOT / "supplementary/figures/figS_hg002_summary.pdf"
+
+
+def supp_table_values(path: Path = SUPPLEMENT) -> dict[str, str]:
+    """supp.tab.<name>: the number of the supplementary table labelled tab:<name>, "S1", "S2", ...
+    The main text is a separate document and cannot \\ref the supplement's labels, so it writes
+    Supplementary Table~\\val{supp.tab.wgs}. The tables are numbered as LaTeX numbers them: in
+    document order, one number per \\caption in a table or table* environment and one per
+    longtable, with \\input files read in place; a \\label takes the number of the caption
+    before it."""
+
+    def expand(p: Path) -> str:
+        text = strip_comments(p.read_text(errors="replace"))
+
+        def include(m: re.Match) -> str:
+            q = p.parent / m.group(1)
+            q = q if q.suffix == ".tex" else q.with_suffix(".tex")
+            return expand(q) if q.exists() else ""
+
+        return re.sub(r"\\input\{([^}]*)\}", include, text)
+
+    text = expand(path)
+    text = text[text.find("\\begin{document}") :]
+    if re.search(r"\\setcounter\{table\}", text):
+        raise SystemExit(
+            f"{path.name}: \\setcounter{{table}} breaks the numbering of supp.tab.*"
+        )
+    vals: dict[str, str] = {}
+    n = 0
+    for env in re.finditer(
+        r"\\begin\{(table\*?|longtable)\}(.*?)\\end\{\1\}", text, re.S
+    ):
+        caption_seen = False
+        for m in re.finditer(
+            r"\\caption(?![A-Za-z*])|\\label\{([^}]*)\}", env.group(2)
+        ):
+            if m.group(1) is None:  # a caption
+                if env.group(1) != "longtable" or not caption_seen:
+                    n += 1
+                caption_seen = True
+            elif caption_seen and m.group(1).startswith("tab:"):
+                key = "supp.tab." + m.group(1).removeprefix("tab:")
+                if key in vals:
+                    raise SystemExit(
+                        f"{path.name}: \\label{{{m.group(1)}}} is used twice"
+                    )
+                vals[key] = f"S{n}"
+    return vals
+
+
+def trio_figure_problems(figure: Path = TRIO_FIGURE, path: Path = TRIO) -> list[str]:
+    """Figure S4 (figS_hg002_summary.pdf) is drawn by figures.py in the vepyr repository from the
+    results of one run, and records the SHA-256 of that run's summary.json in its metadata; it
+    must be the run in data/figure1/hg002-tiered-annotation/."""
+    want = hashlib.sha256((path / "summary.json").read_bytes()).hexdigest()
+    m = (
+        re.search(rb"results-sha256 ([0-9a-f]{64})", figure.read_bytes())
+        if figure.exists()
+        else None
+    )
+    if not m:
+        return [
+            f"{figure.relative_to(ROOT)} records no results-sha256; redraw it with figures.py"
+        ]
+    if m.group(1).decode() != want:
+        return [
+            f"{figure.relative_to(ROOT)} was drawn from other results than {path.relative_to(ROOT)}; "
+            "redraw it with figures.py from the same run"
+        ]
+    return []
+
+
 def build() -> tuple[dict[str, str], dict[Path, str], list[str]]:
     wgs = read_wgs()
     vals = wgs_values(wgs)
@@ -824,6 +976,7 @@ def build() -> tuple[dict[str, str], dict[Path, str], list[str]]:
         engine_values(),
         measurement_values(),
         trio_values(),
+        supp_table_values(),
         pushdown_values(),
         polars_values(),
         concordance_values(),
@@ -854,7 +1007,7 @@ def build() -> tuple[dict[str, str], dict[Path, str], list[str]]:
         ],
     )
     files = {DATA_TEX: data}
-    problems = []
+    problems = trio_figure_problems()
     try:
         fig_files, fig_warnings = figure1(data)
         files.update(fig_files)
@@ -880,6 +1033,9 @@ TABULAR = re.compile(r"\\begin\{tabular\}.*?\\end\{tabular\}", re.S)
 HAND_NUMBER = re.compile(r"\b\d+:\d{2}\b|\b\d+\.\d+\b|\b\d+\s*\$\\times\$")
 # Not results: version numbers (0.11.0, and a release followed by its commit, as in the column
 # heads "116.0\enspace\texttt{57ea5c5}"), lengths (3pt, 0.8mm) and \fontsize arguments.
+# A supplementary table number typed by hand ("Table~S19", "Tables~S29 and~S30"); the main text
+# uses \\val{supp.tab.<name>}, the supplement \\ref{tab:<name>}.
+HAND_TABLE = re.compile(r"(?:\bTables?|\band|,)~S\d+\b")
 NOT_RESULTS = re.compile(
     r"\bv?\d+(?:\.\d+){2,}\b"
     r"|VEP~\d+(?:\.\d+)?"  # a VEP release, e.g. VEP~116.0
@@ -909,6 +1065,11 @@ def check_tex(vals: dict[str, str]) -> list[str]:
                 problems.append(
                     f"{rel}:{line_of(text, m.start())}: \\val{{{m.group(1)}}} has no value"
                 )
+        for m in HAND_TABLE.finditer(text):
+            problems.append(
+                f"{rel}:{line_of(text, m.start())}: '{m.group(0)}' typed by hand; "
+                "use \\val{supp.tab.<name>} (main text) or \\ref{tab:<name>} (supplement)"
+            )
         for t in TABULAR.finditer(text):
             if "\\val{" not in t.group(0):
                 continue
