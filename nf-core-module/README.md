@@ -206,15 +206,15 @@ uvx --from nf-core nf-core modules lint vepyr/annotate
 uvx --from nf-core nf-core subworkflows lint vcf_annotate_vepyr
 ```
 
-Requires `nextflow` on `PATH`. Current results: module **74 passed, 0 warnings,
-1 failed**; subworkflow **22 passed, 0 warnings, 1 failed**. Both failures are the
-same upstream blocker rather than a defect, and clear once the steps below are
-done:
+Requires `nextflow` on `PATH`. Results with nf-core/tools 4.2.2 on 2026-11-29:
+module **85 passed, 1 warning, 0 failed**; subworkflow **35 passed, 0 warnings,
+0 failed**.
 
-- `test_snapshot_exists` — `main.nf.test.snap` can only be produced by a real run
-  against the published test data (step 4).
+- The warning is `bioconda_latest`: `bioconda::htslib` 1.25 is available and
+  `environment.yml` pins 1.24. The file is a verbatim copy of nf-core/modules, so
+  the pin changes there first, together with new container images.
 
-Treat any *second* failure as a genuine regression.
+Treat any failure as a regression.
 
 ## Remaining work, in order
 
