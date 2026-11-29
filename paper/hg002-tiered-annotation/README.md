@@ -94,6 +94,12 @@ exercises it. Results of a smoke run are not those of the paper.
   assessable gives the number of pLoF variants.
 - Parental genotypes are looked up allele by allele: a multiallelic record in a
   parent's VCF is split and its genotype rewritten for each allele.
+- The lookup matches chromosome, position, REF and ALT exactly. A parent who
+  carries the same variant written differently (another representation of an
+  indel) would be reported as `0/0` where the position lies in that parent's
+  benchmark regions. For the 10 candidates of the reported run this was
+  checked: the only parental records within 50 bp of a `0/0` call are other
+  variants (SNVs 29 bp from the *OR5M3* deletion and 26 bp from *F11*).
 
 ## Results
 
@@ -104,3 +110,10 @@ the 12 files), 243.6 s for the whole session (`results/session.json`). The
 annotated Parquet file is identical to that of the runs of 27 November and, in
 all 33 columns written, to that of vepyr 0.10.0. Reading times of the remote
 files vary between runs: the queries took 65.7 s and 87.6 s on 27 November.
+
+The tier-3 files are not archived here. For ClinGen, the only one that changes
+daily, a copy downloaded right after the reported run (file created
+2026-11-29) has the 3,741 records that the run read (`results/sources.json`)
+and SHA-256
+`c223acfd441e126dd7eb2cd58368a0d3513f88d60b4a38eaa39b31cdcc39141e`; apart from
+its date line it is identical to the file of 27 November.
