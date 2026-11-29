@@ -395,9 +395,9 @@ def panel_b(results: Path = RESULTS) -> fig.Scene:
         810,
         96,
         code_text(
-            "lf = vepyr.annotate(son_vcf, cache,",
-            '        plugins=["clinvar", "spliceai",',
-            '                 "alphamissense", "cadd"])',
+            "lf = vepyr.annotate(son_vcf, cache, reference_fasta=fasta,",
+            '        plugin_cache_root=plugin_cache, plugins=["clinvar",',
+            '        "spliceai", "alphamissense", "cadd"])',
         ),
         font_size=20.5,
         mono=True,
