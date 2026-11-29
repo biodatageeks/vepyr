@@ -5,7 +5,7 @@ measured value printed in its main text and supplement. One script reads the fil
 and writes the figure as TikZ and the values as LaTeX macros.
 
 The generator is maintained in the paper repository. This copy was taken from its commit
-`a71d0d6` (2026-11-29). The folder keeps the paper repository's relative layout, so the scripts
+`3bbb028` (2026-11-29). The folder keeps the paper repository's relative layout, so the scripts
 run here as they are.
 
 ## Layout
@@ -15,12 +15,12 @@ run here as they are.
 | `tools/make_numbers.py` | the entry point |
 | `tools/figure1/` | the modules that draw Figure 1 (13 Python files; `README.md` describes them) |
 | `data/` | the inputs: every measured value, entered once (`data/README.md` lists each file, the keys it gives and where the paper uses them) |
-| `generated/data.tex` | output: 1,637 values, already formatted, used in the paper as `\val{key}` |
+| `generated/data.tex` | output: 1,679 values, already formatted, used in the paper as `\val{key}` |
 | `figures/figure1-tikz.tex` | output: Figure 1 as TikZ |
 | `figures/figure1-table.tex` | output: the table of panel A (`\figonetable`) |
 | `generated/figure1-panel-a-size.txt` | output: the typeset size of the panel A table, which the layout needs |
 | `vepyr-main.tex` | a stub with the manuscript's `\documentclass` line, not the manuscript (see "Size of the panel A table") |
-| `supplementary/vepyr-supplementary.tex` | a stub with the supplement's table labels, not the supplement (see "Stub of the supplement") |
+| `supplementary/vepyr-supplementary.tex` | a stub with the supplement's section and table labels, not the supplement (see "Stub of the supplement") |
 | `supplementary/figures/figS_hg002_summary.pdf` | the summary figure of the trio analysis, the same file as `paper/hg002-tiered-annotation/figures/figS_hg002_summary.pdf` (see "Stub of the supplement") |
 
 ## Running it
@@ -35,7 +35,7 @@ Only the Python standard library is used (run here with Python 3.12). With the f
 the first command reports all four outputs as `unchanged` and `--check` exits with status 0.
 After `figures/figure1-tikz.tex`, `figures/figure1-table.tex` and `generated/data.tex` are
 deleted, the first command writes them again, byte for byte the files of the paper repository at
-`a71d0d6`.
+`3bbb028`.
 
 To change a value, edit the file in `data/` and run the script (`data/README.md`, "How to change
 a number").
@@ -89,9 +89,19 @@ The main text and the supplement are separate documents, so the main text cites 
 table as `\val{supp.tab.<name>}`. `tools/make_numbers.py` takes these numbers from
 `supplementary/vepyr-supplementary.tex`: it counts the `\caption` commands of the `table`,
 `table*` and `longtable` environments in document order and gives each `\label{tab:<name>}` the
-number of the caption before it. The stub holds one line per table environment with an empty
-caption and the label, in the order of the supplement, and nothing else. When a table is added,
-removed or moved in the supplement, the stub gets the same change.
+number of the caption before it.
+
+Section numbers work the same way: the main text writes `\val{supp.sec.<name>}` or
+`\val{supp.app.<name>}`, and panel A of Figure 1 names the section with the tool releases
+(`supp.sec.engines`). The script counts the `\section`, `\subsection` and `\subsubsection`
+commands in document order, letters the sections after `\appendix`, and gives each
+`\label{sec:<name>}` or `\label{app:<name>}` that directly follows a heading that heading's
+number.
+
+The stub holds one line per heading (empty title, with its label if it has one), one line for
+`\appendix` and one line per table environment (empty caption, with its label), in the order of
+the supplement, and nothing else. When a section or table is added, removed or moved in the
+supplement, the stub gets the same change.
 
 The script also checks that `supplementary/figures/figS_hg002_summary.pdf` was drawn from the
 trio results in `data/figure1/hg002-tiered-annotation/`: the figure records the SHA-256 of their

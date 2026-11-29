@@ -1,48 +1,136 @@
-% Stub, not the supplement of the paper: no text, captions or results.
-% tools/make_numbers.py (supp_table_values) numbers the supplementary tables from this file. It
-% reads only the table, table* and longtable environments after \begin{document}, their
-% \caption commands and their \label{tab:...}. This file keeps exactly those, in document order,
-% with every caption emptied; it was derived from the supplement with the same parsing rules.
+% Stub, not the supplement of the paper: no text, titles, captions or results.
+% tools/make_numbers.py numbers the supplementary sections (supp_section_values) and tables
+% (supp_table_values) from this file. After \begin{document} it reads only \appendix, the
+% \section, \subsection and \subsubsection commands with the \label{sec:...} or
+% \label{app:...} that follows them, and the table, table* and longtable environments with
+% their \caption commands and their \label{tab:...}. This file keeps exactly those, in
+% document order, with every title and caption emptied; it was derived from the supplement with
+% the same parsing rules.
 \begin{document}
+\section{}\label{sec:scope}
+\subsection{}
 \begin{table}\caption{}\label{tab:codebase}\end{table}
+\subsection{}
+\subsection{}\label{sec:variantclasses}
+\subsection{}
 \begin{table}\caption{}\label{tab:everything}\end{table}
+\subsection{}\label{sec:parameters}
 \begin{longtable}\caption{}\label{tab:parameters}\end{longtable}
+\subsection{}\label{sec:transcripts}
+\subsection{}
+\subsection{}
+\subsection{}
 \begin{table}\caption{}\label{tab:plugins}\end{table}
+\subsection{}
+\subsection{}\label{sec:ecosystem}
+\section{}\label{sec:quickstart}
+\subsection{}
+\subsection{}
+\subsection{}
+\subsection{}
+\subsection{}
+\subsection{}
+\subsection{}
+\section{}\label{sec:nextflow}
+\subsection{}\label{sec:nfrun}
 \begin{table}\caption{}\label{tab:nfcore}\end{table}
+\section{}\label{sec:dataframes}
+\subsection{}
+\subsection{}\label{sec:framelayout}
+\subsection{}\label{sec:dfpushdowns}
+\subsection{}
 \begin{longtable}\caption{}\label{tab:filtervepops}\end{longtable}
+\subsection{}
 \begin{table}\caption{}\label{tab:intervalperf}\end{table}
+\subsection{}\label{sec:writing}
+\subsection{}\label{sec:threetier}
 \begin{table}\caption{}\label{tab:tiers}\end{table}
 \begin{table}\caption{}\label{tab:lofflags}\end{table}
+\section{}\label{sec:cache}
+\subsection{}
 \begin{table}\caption{}\label{tab:entities}\end{table}
+\subsection{}\label{sec:publishedcaches}
 \begin{table}\caption{}\label{tab:hfcaches}\end{table}
+\subsection{}\label{sec:cachebuildlocal}
+\subsection{}\label{sec:parquetmeta}
 \begin{table}\caption{}\label{tab:parquetmeta}\end{table}
+\subsection{}\label{sec:storagelayout}
+\subsection{}
+\subsection{}
+\section{}\label{sec:plugins}
+\subsection{}
+\subsection{}
+\subsection{}\label{sec:pluginbuildlocal}
+\subsection{}\label{sec:pluginmatching}
 \begin{table}\caption{}\label{tab:pluginmatching}\end{table}
+\subsection{}\label{sec:pluginfieldlevel}
+\subsection{}
+\subsection{}
 \begin{table}\caption{}\label{tab:plugincaches}\end{table}
 \begin{table}\caption{}\label{tab:hfplugins}\end{table}
+\section{}\label{sec:data}
+\subsection{}\label{sec:datasets}
+\subsection{}
 \begin{table}\caption{}\label{tab:inputvariants}\end{table}
+\subsection{}
+\subsection{}
+\subsection{}
+\subsection{}
 \begin{table}\caption{}\label{tab:datafiles}\end{table}
+\subsection{}\label{sec:vepref}
 \begin{table}\caption{}\label{tab:goldenrefs}\end{table}
+\subsection{}
+\subsection{}\label{sec:environments}
 \begin{table}\caption{}\label{tab:hardware}\end{table}
+\section{}\label{sec:performance}
+\subsection{}\label{sec:wgsprotocol}
+\subsection{}
 \begin{table}\caption{}\label{tab:wgs}\end{table}
+\subsection{}\label{sec:workers}
 \begin{table}\caption{}\label{tab:workers}\end{table}
+\subsection{}\label{sec:writermemory}
+\subsection{}\label{sec:polars}
+\subsubsection{}
+\subsubsection{}
 \begin{table}\caption{}\label{tab:vepmatrix}\end{table}
+\subsubsection{}
 \begin{table}\caption{}\label{tab:summary}\end{table}
 \begin{table}\caption{}\label{tab:sliced}\end{table}
 \begin{table}\caption{}\label{tab:e2e1}\end{table}
 \begin{table}\caption{}\label{tab:e2e2}\end{table}
 \begin{table}\caption{}\label{tab:e2e4}\end{table}
 \begin{table}\caption{}\label{tab:e2e8}\end{table}
+\subsubsection{}
 \begin{table}\caption{}\label{tab:filteronly}\end{table}
+\subsubsection{}\label{sec:pushdowns}
 \begin{table}\caption{}\label{tab:pushdown1}\end{table}
 \begin{table}\caption{}\label{tab:pushdown8}\end{table}
+\section{}\label{sec:validation}
 \begin{table}\caption{}\label{tab:testlevels}\end{table}
+\subsection{}
+\subsection{}
 \begin{table}\caption{}\label{tab:unittests}\end{table}
+\subsection{}
+\subsection{}\label{sec:level3}
+\subsection{}
+\subsection{}
 \begin{table}\caption{}\label{tab:wgsparity}\end{table}
+\subsection{}\label{sec:addchecks}
+\subsection{}\label{sec:testexec}
+\section{}\label{sec:engines}
 \begin{table}\caption{}\label{tab:engineconc}\end{table}
 \begin{table}\caption{}\label{tab:enginecov}\end{table}
 \begin{table}\caption{}\label{tab:enginefields}\end{table}
 \begin{table}\caption{}\label{tab:engineperf}\end{table}
 \begin{table}\caption{}\label{tab:enginefilled}\end{table}
+\appendix
+\section{}\label{app:fields}
+\subsection{}\label{app:csqfields}
 \begin{longtable}\caption{}\label{tab:csqfields}\end{longtable}
+\subsection{}\label{app:pluginfields}
 \begin{longtable}\caption{}\label{tab:pluginfields}\end{longtable}
+\section{}\label{app:queries}
+\subsection{}
+\subsection{}\label{app:querycommands}
+\subsection{}
 \end{document}

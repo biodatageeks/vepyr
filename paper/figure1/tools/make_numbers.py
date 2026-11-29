@@ -20,6 +20,7 @@ Every run also reads the project's .tex files and reports
     inside a tabular that otherwise takes its values from \\val, i.e. a cell that was missed;
   - a supplementary table number typed by hand (Table~S19): the main text takes it from
     \\val{supp.tab.<name>}, which this script numbers from the supplement's \\label{tab:<name>};
+    likewise a section number (Supplementary Section~4.7), from \\val{supp.sec.<name>};
   - Figure S4 (figS_hg002_summary.pdf) drawn from other results than the trio data here.
 With --check these reports or an out-of-date generated file (e.g. data.tex or Figure 1 not
 regenerated after a change in data/) make the script exit with status 1.
@@ -288,7 +289,7 @@ def engine_values(path: Path = ENGINE_RUNS) -> dict[str, str]:
 
 
 def trio_values(path: Path = TRIO) -> dict[str, str]:
-    """trio.*: the GIAB trio analysis of Figure 1B and Supplementary Section 4.7 (annotation of
+    """trio.*: the GIAB trio analysis of Figure 1B and Supplementary Section sec:threetier (annotation of
     HG002 with plugins, then queries with polars-bio over 12 files read from URLs). Times in
     seconds, 1 decimal; LOEUF shares in %, 1 decimal; trio.loeuf.plof_p for math mode;
     trio.flag.<filter>: pLoF variants flagged by each filter (Table tab:lofflags, lof_flags.tsv);
@@ -740,6 +741,13 @@ def figure1(data: str) -> tuple[dict[Path, str], list[str]]:
     import build_performance  # noqa: PLC0415
 
     build_performance.WGS_ROWS = read_wgs()  # panel E: the same values as Table tab:wgs
+    import build_figure1_v2  # noqa: PLC0415
+
+    # panel A names the supplementary section with the tool releases (\\label{sec:engines})
+    m = re.search(r"vpval@supp\.sec\.engines\\endcsname\{([^}]*)\}", data)
+    if not m:
+        raise SystemExit("data.tex has no supp.sec.engines for Figure 1A")
+    build_figure1_v2.SUPP_SECTION_ENGINES = m.group(1)
     files = {ROOT / rel: text for rel, text in build_tikz.render().items()}
     return files, list(panel_a.warnings)
 
@@ -883,7 +891,7 @@ def input_values() -> dict[str, str]:
 
 def tool_values() -> dict[str, str]:
     """tool.<vep|fastvep|veprs|vepyr>.{release,commit}: the releases compared in Figure 1A and
-    Supplementary Section 10, from the column heads (HEAD in tools/figure1/panel_a.py)."""
+    Supplementary Section sec:engines, from the column heads (HEAD in tools/figure1/panel_a.py)."""
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(ROOT / "tools/figure1"))
     import panel_a  # noqa: PLC0415
@@ -900,13 +908,8 @@ SUPPLEMENT = ROOT / "supplementary/vepyr-supplementary.tex"
 TRIO_FIGURE = ROOT / "supplementary/figures/figS_hg002_summary.pdf"
 
 
-def supp_table_values(path: Path = SUPPLEMENT) -> dict[str, str]:
-    """supp.tab.<name>: the number of the supplementary table labelled tab:<name>, "S1", "S2", ...
-    The main text is a separate document and cannot \\ref the supplement's labels, so it writes
-    Supplementary Table~\\val{supp.tab.wgs}. The tables are numbered as LaTeX numbers them: in
-    document order, one number per \\caption in a table or table* environment and one per
-    longtable, with \\input files read in place; a \\label takes the number of the caption
-    before it."""
+def supplement_text(path: Path = SUPPLEMENT) -> str:
+    """The supplement's body from \\begin{document}, comments removed, \\input files read in place."""
 
     def expand(p: Path) -> str:
         text = strip_comments(p.read_text(errors="replace"))
@@ -919,7 +922,57 @@ def supp_table_values(path: Path = SUPPLEMENT) -> dict[str, str]:
         return re.sub(r"\\input\{([^}]*)\}", include, text)
 
     text = expand(path)
-    text = text[text.find("\\begin{document}") :]
+    return text[text.find("\\begin{document}") :]
+
+
+def supp_section_values(path: Path = SUPPLEMENT) -> dict[str, str]:
+    """supp.sec.<name> and supp.app.<name>: the number of the supplementary section labelled
+    sec:<name> ("4.7") or app:<name> ("A.1"), for the main text (Supplementary
+    Section~\\val{supp.sec.threetier}). Sections, subsections and subsubsections are numbered as
+    in the article class; starred ones are not numbered; after \\appendix the sections are
+    lettered. A \\label must follow its sectioning command directly."""
+    text = supplement_text(path)
+    if re.search(
+        r"\\setcounter\{(?:sub)*section\}|\\renewcommand\{?\\the(?:sub)*section", text
+    ):
+        raise SystemExit(
+            f"{path.name}: a changed section counter breaks the numbering of supp.sec.*"
+        )
+    vals: dict[str, str] = {}
+    counts, appendix = [0, 0, 0], False
+    levels = ["section", "subsection", "subsubsection"]
+    for m in re.finditer(
+        r"\\appendix\b|\\(section|subsection|subsubsection)(\*?)\{[^}]*\}\s*(?:\\label\{([^}]*)\})?",
+        text,
+    ):
+        if m.group(1) is None:
+            counts, appendix = [0, 0, 0], True
+            continue
+        if m.group(2):
+            continue
+        level = levels.index(m.group(1))
+        counts[level] += 1
+        counts[level + 1 :] = [0] * (2 - level)
+        first = chr(ord("A") + counts[0] - 1) if appendix else str(counts[0])
+        number = ".".join([first, *map(str, counts[1 : level + 1])])
+        label = m.group(3)
+        if label and label.split(":")[0] in ("sec", "app"):
+            kind, name = label.split(":", 1)
+            key = f"supp.{kind}.{name}"
+            if key in vals:
+                raise SystemExit(f"{path.name}: \\label{{{label}}} is used twice")
+            vals[key] = number
+    return vals
+
+
+def supp_table_values(path: Path = SUPPLEMENT) -> dict[str, str]:
+    """supp.tab.<name>: the number of the supplementary table labelled tab:<name>, "S1", "S2", ...
+    The main text is a separate document and cannot \\ref the supplement's labels, so it writes
+    Supplementary Table~\\val{supp.tab.wgs}. The tables are numbered as LaTeX numbers them: in
+    document order, one number per \\caption in a table or table* environment and one per
+    longtable, with \\input files read in place; a \\label takes the number of the caption
+    before it."""
+    text = supplement_text(path)
     if re.search(r"\\setcounter\{table\}", text):
         raise SystemExit(
             f"{path.name}: \\setcounter{{table}} breaks the numbering of supp.tab.*"
@@ -977,6 +1030,7 @@ def build() -> tuple[dict[str, str], dict[Path, str], list[str]]:
         measurement_values(),
         trio_values(),
         supp_table_values(),
+        supp_section_values(),
         pushdown_values(),
         polars_values(),
         concordance_values(),
@@ -1036,6 +1090,11 @@ HAND_NUMBER = re.compile(r"\b\d+:\d{2}\b|\b\d+\.\d+\b|\b\d+\s*\$\\times\$")
 # A supplementary table number typed by hand ("Table~S19", "Tables~S29 and~S30"); the main text
 # uses \\val{supp.tab.<name>}, the supplement \\ref{tab:<name>}.
 HAND_TABLE = re.compile(r"(?:\bTables?|\band|,)~S\d+\b")
+# A supplementary section number typed by hand ("Supplementary Section~4.7"); the main text uses
+# \\val{supp.sec.<name>}.
+HAND_SECTION = re.compile(
+    r"Supplementary\s+Sections?~\d+(?:\.\d+)*(?:\s+and~\d+(?:\.\d+)*)?"
+)
 NOT_RESULTS = re.compile(
     r"\bv?\d+(?:\.\d+){2,}\b"
     r"|VEP~\d+(?:\.\d+)?"  # a VEP release, e.g. VEP~116.0
@@ -1069,6 +1128,11 @@ def check_tex(vals: dict[str, str]) -> list[str]:
             problems.append(
                 f"{rel}:{line_of(text, m.start())}: '{m.group(0)}' typed by hand; "
                 "use \\val{supp.tab.<name>} (main text) or \\ref{tab:<name>} (supplement)"
+            )
+        for m in HAND_SECTION.finditer(text):
+            problems.append(
+                f"{rel}:{line_of(text, m.start())}: '{m.group(0)}' typed by hand; "
+                "use \\val{supp.sec.<name>}"
             )
         for t in TABULAR.finditer(text):
             if "\\val{" not in t.group(0):
