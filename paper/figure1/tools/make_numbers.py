@@ -331,6 +331,19 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
         raise SystemExit(
             f"{path.name}: annotate.json, summary.json and session.json name different vepyr versions"
         )
+    # A smoke run (HG002_CHROMS) covers some chromosomes only; the text reports chromosomes 1-22.
+    autosomes = [str(c) for c in range(1, 23)]
+    if any(d.get("chroms") != autosomes for d in (annotate, summary, session)):
+        raise SystemExit(
+            f"{path.name}: the results are not of a run over chromosomes 1-22 (smoke run?)"
+        )
+    # The supplement names the genes behind these counts.
+    if lof["not_assessable_genes"] != ["ZNF778"]:
+        raise SystemExit(
+            f"{path.name}: the text names ZNF778 as the pLoF variant that cannot be assessed, found {lof['not_assessable_genes']}"
+        )
+    if lof["hc_rare"] != lof["hc_rare_af_lt1"] + lof["hc_rare_no_af"]:
+        raise SystemExit(f"{path.name}: hc_rare is not hc_rare_af_lt1 + hc_rare_no_af")
     return {
         "trio.vepyr_version": annotate["vepyr"],
         "trio.files_s": fixed(sum(Decimal(repr(s["seconds"])) for s in sources), 1),
@@ -341,6 +354,11 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
         "trio.hc": f"{lof['hc_variants']:,}",
         "trio.hc_genes": f"{lof['hc_genes']:,}",
         "trio.hc_rare": f"{lof['hc_rare']:,}",
+        "trio.hc_rare_af_lt1": f"{lof['hc_rare_af_lt1']:,}",
+        "trio.hc_rare_no_af": f"{lof['hc_rare_no_af']:,}",
+        "trio.hc_spliceai_unscored": f"{lof['hc_spliceai_unscored']:,}",
+        "trio.flagged": f"{lof['flagged_variants']:,}",
+        "trio.not_assessable": f"{lof['not_assessable']:,}",
         "trio.hc_rare_resolved": str(
             sum(n for k, n in inheritance.items() if k != "unresolved")
         ),
@@ -350,6 +368,10 @@ def trio_values(path: Path = TRIO) -> dict[str, str]:
         "trio.plp_asj_pct": fixed(asj * 100, 2),
         "trio.loeuf.plof_pct": fixed(Decimal(plof["frac_constrained"]) * 100, 1),
         "trio.loeuf.syn_pct": fixed(Decimal(syn["frac_constrained"]) * 100, 1),
+        "trio.loeuf.plof_k": f"{int(plof['n_constrained']):,}",
+        "trio.loeuf.plof_n": f"{int(plof['n']):,}",
+        "trio.loeuf.syn_k": f"{int(syn['n_constrained']):,}",
+        "trio.loeuf.syn_n": f"{int(syn['n']):,}",
         "trio.loeuf.plof_p": p_value(Decimal(plof["fisher_p"])),
         "trio.annotate_s": fixed(ann, 1),
         "trio.queries_s": fixed(queries, 1),
