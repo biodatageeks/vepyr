@@ -121,8 +121,8 @@ def p_value(p: Decimal) -> str:
 def clean_host_medians(path: Path = CLEAN_HOST) -> dict[str, dict[str, Decimal]]:
     """vepyr 0.11.0, HG002, merged cache, whole VCF, macOS: per worker count the median over the
     measured runs (phase r1-r3, valid) of wall time, CPU time (user + system) and peak RSS (GiB).
-    These are the vepyr values of Table 18, Figure 1E, the main text, the HG002 merged-cache
-    whole-VCF row of Table 36, Figure 1A and the abstract."""
+    These are the vepyr values of Table 19, Figure 1E, the main text, the HG002 merged-cache
+    whole-VCF row of Table 37, Figure 1A and the abstract."""
     runs: dict[str, list[dict]] = {}
     for r in csv.DictReader(path.open(newline="")):
         if r["phase"] != "warmup" and r["valid"] == "1" and r["engine"] == "vepyr":
@@ -284,7 +284,7 @@ def engine_values(path: Path = ENGINE_RUNS) -> dict[str, str]:
 
 
 def trio_values(path: Path = TRIO) -> dict[str, str]:
-    """trio.*: the GIAB trio analysis of Figure 1B and Supplementary Section 5.7 (annotation of
+    """trio.*: the GIAB trio analysis of Figure 1B and Supplementary Section 4.7 (annotation of
     HG002 with plugins, then queries with polars-bio over 12 files read from URLs). Times in
     seconds, 1 decimal; LOEUF shares in %, 1 decimal; trio.loeuf.plof_p for math mode."""
     annotate = json.loads((path / "annotate.json").read_text())
@@ -401,13 +401,13 @@ def polars_values() -> dict[str, str]:
     """Supplementary Tables 21-28 (vepyr 0.11.0, HG002 chr22, merged cache, macOS; medians of
     three runs in the raw files) and the end-to-end ranges quoted in the main text.
 
-    vepmatrix.<mode>.p<processes>.{median,min,max}   VEP alone (Table 20)
+    vepmatrix.<mode>.p<processes>.{median,min,max}   VEP alone (Table 21)
     e2e.<query>.p<processes>.{vep,collect,vcf,parquet} and .{collect,vcf,parquet}_x
                                                      VEP + filter_vep vs vepyr (Tables 23-26)
-    e2esum.<group>.p<processes>, e2esum.<group>.queries   medians per query group (Table 21)
+    e2esum.<group>.p<processes>, e2esum.<group>.queries   medians per query group (Table 22)
     e2esum.sliced.p<processes>, e2esum.sliced.queries     region queries vs sliced VEP
-    sliced.<query>.p<processes>.{sliced,whole,slowest,speedup}   (Table 22)
-    filteronly.<query>.{rows,fv,pl,speedup,rss}            filtering only (Table 27)
+    sliced.<query>.p<processes>.{sliced,whole,slowest,speedup}   (Table 23)
+    filteronly.<query>.{rows,fv,pl,speedup,rss}            filtering only (Table 28)
     e2e.text.nonregion.p<processes>.{min,max}, e2e.text.sliced.{min,max}, e2e.queries,
     e2e.text.sliced.individual.{min,max}, e2e.nonregion_queries   main text
     Ratios are computed from the unrounded medians; every value is rounded half up."""
@@ -500,7 +500,7 @@ def concordance_values() -> dict[str, str]:
     (row MD5 matches), allmatch (records whose CSQ entries agree in every shared field), na (records
     without CSQ, ALT=*), withcsq, mean (mean matching fields, 2 decimals), compared (fields compared),
     missing, extra (CSQ entries), unequal (records with a different number of entries), pct1, pct0
-    (allmatch in % of withcsq, 1 and 0 decimals). Table 35: mism.<data set>.<cache>.<engine>.r<rank>.
+    (allmatch in % of withcsq, 1 and 0 decimals). Table 36: mism.<data set>.<cache>.<engine>.r<rank>.
     {field,rows}, the shared fields with the most records with an unequal value, and .n."""
     vals: dict[str, str] = {}
     for cache, (totals, mismatches) in CONCORDANCE.items():
@@ -534,7 +534,7 @@ def concordance_values() -> dict[str, str]:
             pct = Decimal(n["allmatch"]) / n["withcsq"] * 100
             vals[f"{k}.pct1"] = fixed(pct, 1)
             vals[f"{k}.pct0"] = fixed(pct, 0)
-        # Table 35: shared fields ranked by records with an unequal value
+        # Table 36: shared fields ranked by records with an unequal value
         for g in json.loads(mismatches.read_text())["groups"]:
             if g["engine"] not in CONC_ENGINES:
                 continue
@@ -660,13 +660,13 @@ def figure1(data: str) -> tuple[dict[Path, str], list[str]]:
     panel_a.DATA_TEX = data  # the table uses \\val; it is measured with these values
     import build_performance  # noqa: PLC0415
 
-    build_performance.WGS_ROWS = read_wgs()  # panel E: the same values as Table 18
+    build_performance.WGS_ROWS = read_wgs()  # panel E: the same values as Table 19
     files = {ROOT / rel: text for rel, text in build_tikz.render().items()}
     return files, list(panel_a.warnings)
 
 
 def supplement_run_values() -> dict[str, str]:
-    """Interval-overlap routes (chr22), writer memory (chr1) and the worker sweep (Table 19;
+    """Interval-overlap routes (chr22), writer memory (chr1) and the worker sweep (Table 20;
     chr22 and chr1, three caches), vepyr 0.11.0 on macOS.
     interval.<polarsbio|vepyr|bcftools>.{runs,median,min,max}; writer.<collect|parquet|vcf>.rss
     (GiB, median of three runs); workers.<chr22|chr1>.<ensembl|merged|refseq>.w<n> (s) and

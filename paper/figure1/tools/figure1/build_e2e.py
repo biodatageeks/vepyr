@@ -6,7 +6,7 @@ logarithmic time axis:
 
 * VEP + filter_vep: VEP 116 --fork 7 on the whole of chr22, then filter_vep (hollow square);
   for the region query R1 the baseline extracts the region with bcftools first (Supplementary
-  Table 22), and its filter_vep time is not reported separately;
+  Table 23), and its filter_vep time is not reported separately;
 * filter_vep alone (hollow circle);
 * vepyr: annotation and the Polars filter in one lazy query, the slowest of its three outputs
   (collect, sink_vcf, sink_parquet), as in Supplementary Tables 22-27 (filled circle).
