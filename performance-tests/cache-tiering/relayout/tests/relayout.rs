@@ -7,7 +7,7 @@ use arrow::datatypes::{DataType, Field, Schema};
 use datafusion_bio_function_vep::parquet_cache::write::VariationParquetShardWriter;
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use parquet::file::reader::{FileReader, SerializedFileReader};
-use relayout::{relayout, settings_differences, summarize, Layout};
+use relayout::{Layout, relayout, settings_differences, summarize};
 
 /// Warm rows (tier 0) then cold rows (tier 1), each sorted by start, as the builder writes them.
 fn shard(dir: &Path) -> PathBuf {

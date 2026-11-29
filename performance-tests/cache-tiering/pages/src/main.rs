@@ -76,7 +76,13 @@ impl PageDir {
         if !min.is_empty() {
             runs.push((s, min.len()));
         }
-        Self { min, max, first_row, end_row, runs }
+        Self {
+            min,
+            max,
+            first_row,
+            end_row,
+            runs,
+        }
     }
 
     /// Same as `resolve_ranges`, but also returns the (sorted, deduped) page ids.
@@ -121,7 +127,10 @@ impl PageDir {
     }
 
     fn run_of(&self, pg: usize) -> usize {
-        self.runs.iter().position(|&(a, b)| pg >= a && pg < b).unwrap()
+        self.runs
+            .iter()
+            .position(|&(a, b)| pg >= a && pg < b)
+            .unwrap()
     }
 }
 
@@ -173,7 +182,10 @@ impl parquet::arrow::async_reader::AsyncFileReader for RecReader {
         use tokio::io::{AsyncReadExt, AsyncSeekExt};
         async move {
             let len = (range.end - range.start) as usize;
-            self.file.seek(std::io::SeekFrom::Start(range.start)).await.unwrap();
+            self.file
+                .seek(std::io::SeekFrom::Start(range.start))
+                .await
+                .unwrap();
             let mut buf = vec![0u8; len];
             self.file.read_exact(&mut buf).await.unwrap();
             let mut l = self.log.lock().unwrap();
@@ -212,7 +224,10 @@ impl parquet::arrow::async_reader::AsyncFileReader for RecReader {
                     span_end = span_end.max(ranges[idx[j]].end);
                 }
                 let len = (span_end - span_start) as usize;
-                self.file.seek(std::io::SeekFrom::Start(span_start)).await.unwrap();
+                self.file
+                    .seek(std::io::SeekFrom::Start(span_start))
+                    .await
+                    .unwrap();
                 let mut buf = vec![0u8; len];
                 self.file.read_exact(&mut buf).await.unwrap();
                 self.log.lock().unwrap().spans.push((span_start, span_end));
@@ -255,7 +270,11 @@ fn vcf_to_vep_input_start(pos: i64, r: &str, a: &str) -> i64 {
     pos
 }
 fn common_prefix_len(l: &str, r: &str) -> usize {
-    l.as_bytes().iter().zip(r.as_bytes()).take_while(|(a, b)| a == b).count()
+    l.as_bytes()
+        .iter()
+        .zip(r.as_bytes())
+        .take_while(|(a, b)| a == b)
+        .count()
 }
 fn canonical_event_lengths(r: &str, a: &str) -> (usize, usize) {
     let rb = r.as_bytes();
@@ -317,7 +336,11 @@ fn props(schema: &arrow_schema::Schema, sort_cols: &[&str]) -> WriterProperties 
     let sorting: Vec<SortingColumn> = sort_cols
         .iter()
         .filter_map(|n| schema.index_of(n).ok())
-        .map(|idx| SortingColumn { column_idx: idx as i32, descending: false, nulls_first: false })
+        .map(|idx| SortingColumn {
+            column_idx: idx as i32,
+            descending: false,
+            nulls_first: false,
+        })
         .collect();
     WriterProperties::builder()
         .set_compression(Compression::ZSTD(ZstdLevel::try_new(3).unwrap()))
@@ -333,7 +356,9 @@ fn props(schema: &arrow_schema::Schema, sort_cols: &[&str]) -> WriterProperties 
 /// mode "sorted": stable sort by start; mode "identity": original order.
 fn rewrite(src: &str, dst: &str, mode: &str, chunk: usize) {
     let f = std::fs::File::open(src).unwrap();
-    let b = ParquetRecordBatchReaderBuilder::try_new(f).unwrap().with_batch_size(65536);
+    let b = ParquetRecordBatchReaderBuilder::try_new(f)
+        .unwrap()
+        .with_batch_size(65536);
     let schema = b.schema().clone();
     let reader = b.build().unwrap();
     let batches: Vec<RecordBatch> = reader.map(|r| r.unwrap()).collect();
@@ -350,7 +375,11 @@ fn rewrite(src: &str, dst: &str, mode: &str, chunk: usize) {
     if mode == "sorted" {
         idx.sort_by_key(|&i| starts.value(i as usize)); // stable
     }
-    let sort_cols: &[&str] = if mode == "sorted" { &["start"] } else { &["tier", "start"] };
+    let sort_cols: &[&str] = if mode == "sorted" {
+        &["start"]
+    } else {
+        &["tier", "start"]
+    };
     let out = std::fs::File::create(dst).unwrap();
     let mut w = ArrowWriter::try_new(out, schema.clone(), Some(props(&schema, sort_cols))).unwrap();
     for c in idx.chunks(chunk) {
@@ -374,7 +403,10 @@ fn page_locs_for_leaf(meta: &ArrowReaderMetadata, leaf: usize) -> Vec<(u64, u64)
     let mut v = vec![];
     for rg in 0..md.num_row_groups() {
         for loc in oi[rg][leaf].page_locations() {
-            v.push((loc.offset as u64, loc.offset as u64 + loc.compressed_page_size as u64));
+            v.push((
+                loc.offset as u64,
+                loc.offset as u64 + loc.compressed_page_size as u64,
+            ));
         }
     }
     v
@@ -419,10 +451,14 @@ fn merge_spans(mut v: Vec<(u64, u64)>) -> Vec<(u64, u64)> {
 async fn measure(path: &str, tsv: &str, buf: usize, extended: bool, payload: bool) {
     let file = std::fs::File::open(path).unwrap();
     #[allow(deprecated)]
-    let meta = ArrowReaderMetadata::load(&file, ArrowReaderOptions::new().with_page_index(true))
-        .unwrap();
+    let meta =
+        ArrowReaderMetadata::load(&file, ArrowReaderOptions::new().with_page_index(true)).unwrap();
     let pq_schema = meta.parquet_schema();
-    let start_leaf = pq_schema.columns().iter().position(|c| c.name() == "start").unwrap();
+    let start_leaf = pq_schema
+        .columns()
+        .iter()
+        .position(|c| c.name() == "start")
+        .unwrap();
     let pd = PageDir::build(&meta, start_leaf);
     let start_locs = page_locs_for_leaf(&meta, start_leaf);
     let nleaves = pq_schema.columns().len();
@@ -442,33 +478,55 @@ async fn measure(path: &str, tsv: &str, buf: usize, extended: bool, payload: boo
     );
     if pd.runs.len() > 1 {
         let (a, b) = pd.runs[0];
-        println!("  run0 pages={} rows={}..{}", b - a, pd.first_row[a], pd.end_row[b - 1]);
+        println!(
+            "  run0 pages={} rows={}..{}",
+            b - a,
+            pd.first_row[a],
+            pd.end_row[b - 1]
+        );
     }
 
-    let recs: Vec<(i64, String, String)> = std::io::BufReader::new(std::fs::File::open(tsv).unwrap())
-        .lines()
-        .map(|l| {
-            let l = l.unwrap();
-            let mut it = l.split('\t');
-            (
-                it.next().unwrap().parse().unwrap(),
-                it.next().unwrap().to_string(),
-                it.next().unwrap().to_string(),
-            )
-        })
-        .collect();
+    let recs: Vec<(i64, String, String)> =
+        std::io::BufReader::new(std::fs::File::open(tsv).unwrap())
+            .lines()
+            .map(|l| {
+                let l = l.unwrap();
+                let mut it = l.split('\t');
+                (
+                    it.next().unwrap().parse().unwrap(),
+                    it.next().unwrap().to_string(),
+                    it.next().unwrap().to_string(),
+                )
+            })
+            .collect();
 
     // warm-start set (rows of run 0) for hypothetical warm-first policies
     let warm_set: HashSet<u32> = if pd.runs.len() > 1 {
         let wrows = pd.end_row[pd.runs[0].1 - 1] as usize;
         let f = std::fs::File::open(path).unwrap();
-        let r = ParquetRecordBatchReaderBuilder::try_new(f).unwrap()
+        let r = ParquetRecordBatchReaderBuilder::try_new(f)
+            .unwrap()
             .with_projection(ProjectionMask::leaves(pq_schema, [start_leaf]))
-            .with_limit(wrows).build().unwrap();
+            .with_limit(wrows)
+            .build()
+            .unwrap();
         let mut s = HashSet::new();
-        for b in r { let b = b.unwrap(); for &v in b.column(0).as_any().downcast_ref::<UInt32Array>().unwrap().values() { s.insert(v); } }
+        for b in r {
+            let b = b.unwrap();
+            for &v in b
+                .column(0)
+                .as_any()
+                .downcast_ref::<UInt32Array>()
+                .unwrap()
+                .values()
+            {
+                s.insert(v);
+            }
+        }
         s
-    } else { HashSet::new() };
+    } else {
+        HashSet::new()
+    };
     println!("  warm_distinct_starts={}", warm_set.len());
     for (bi, chunk) in recs.chunks(buf).enumerate() {
         for ext in [false, true] {
@@ -477,34 +535,65 @@ async fn measure(path: &str, tsv: &str, buf: usize, extended: bool, payload: boo
             for (pos, r, a) in chunk {
                 let e = pos + r.len() as i64 - 1;
                 let ps = build_probe_starts(*pos, e, r, a, ext);
-                if ps.iter().any(|&p| warm_set.contains(&(p as u32))) { recs_warm += 1; }
-                for p in ps { probes.push(p as u64); }
+                if ps.iter().any(|&p| warm_set.contains(&(p as u32))) {
+                    recs_warm += 1;
+                }
+                for p in ps {
+                    probes.push(p as u64);
+                }
             }
-            probes.sort_unstable(); probes.dedup();
+            probes.sort_unstable();
+            probes.dedup();
             let (all_pages, _) = pd.resolve(&probes);
             // H: every probe looks in the warm run; only probes absent from the warm tier look in the cold run
-            let cold_probes: Vec<u64> = probes.iter().copied().filter(|&p| !warm_set.contains(&(p as u32))).collect();
+            let cold_probes: Vec<u64> = probes
+                .iter()
+                .copied()
+                .filter(|&p| !warm_set.contains(&(p as u32)))
+                .collect();
             let (pw, _) = pd.resolve(&probes);
             let (pc, _) = pd.resolve(&cold_probes);
             let mut h: HashSet<usize> = pw.into_iter().filter(|&g| pd.run_of(g) == 0).collect();
             let ncw = h.len();
-            let cold_only: HashSet<usize> = pc.into_iter().filter(|&g| pd.runs.len() < 2 || pd.run_of(g) == 1).collect();
-            for g in &cold_only { h.insert(*g); }
+            let cold_only: HashSet<usize> = pc
+                .into_iter()
+                .filter(|&g| pd.runs.len() < 2 || pd.run_of(g) == 1)
+                .collect();
+            for g in &cold_only {
+                h.insert(*g);
+            }
             // H2: records with a warm hit skip the cold run entirely (record-level)
             let mut cold_rec_probes: Vec<u64> = vec![];
             for (pos, r, a) in chunk {
                 let e = pos + r.len() as i64 - 1;
                 let ps = build_probe_starts(*pos, e, r, a, ext);
-                if !ps.iter().any(|&p| warm_set.contains(&(p as u32))) { for p in ps { cold_rec_probes.push(p as u64); } }
+                if !ps.iter().any(|&p| warm_set.contains(&(p as u32))) {
+                    for p in ps {
+                        cold_rec_probes.push(p as u64);
+                    }
+                }
             }
-            cold_rec_probes.sort_unstable(); cold_rec_probes.dedup();
+            cold_rec_probes.sort_unstable();
+            cold_rec_probes.dedup();
             let (pc2, _) = pd.resolve(&cold_rec_probes);
-            let cold2: HashSet<usize> = pc2.into_iter().filter(|&g| pd.runs.len() < 2 || pd.run_of(g) == 1).collect();
-            println!("  HYP buf={bi} ext={ext} probes={} recs_with_warm_hit={recs_warm} all_pages={} warm_run_pages={ncw} probe_level_warm_first={} (cold {}) record_level_warm_first={} (cold {})",
-                probes.len(), all_pages.len(), h.len(), cold_only.len(), ncw + cold2.len(), cold2.len());
+            let cold2: HashSet<usize> = pc2
+                .into_iter()
+                .filter(|&g| pd.runs.len() < 2 || pd.run_of(g) == 1)
+                .collect();
+            println!(
+                "  HYP buf={bi} ext={ext} probes={} recs_with_warm_hit={recs_warm} all_pages={} warm_run_pages={ncw} probe_level_warm_first={} (cold {}) record_level_warm_first={} (cold {})",
+                probes.len(),
+                all_pages.len(),
+                h.len(),
+                cold_only.len(),
+                ncw + cold2.len(),
+                cold2.len()
+            );
         }
     }
-    println!("  buf\trecs\tfirst_pos\tlast_pos\tprobes\tcand_pages\twarm_run_pages\tcold_run_pages\tranges\tp2_req_ranges\tp2_req_bytes\tp2_ops\tp2_bytes\tp2_start_pages_in_fetched_full\tp2_touch\tmatched_rows\tp3_req_ranges\tp3_ops\tp3_bytes\tp3_all_leaf_pages_in_fetched");
+    println!(
+        "  buf\trecs\tfirst_pos\tlast_pos\tprobes\tcand_pages\twarm_run_pages\tcold_run_pages\tranges\tp2_req_ranges\tp2_req_bytes\tp2_ops\tp2_bytes\tp2_start_pages_in_fetched_full\tp2_touch\tmatched_rows\tp3_req_ranges\tp3_ops\tp3_bytes\tp3_all_leaf_pages_in_fetched"
+    );
     for (bi, chunk) in recs.chunks(buf).enumerate() {
         let mut probes: Vec<u32> = vec![];
         for (pos, r, a) in chunk {
@@ -576,23 +665,53 @@ async fn measure(path: &str, tsv: &str, buf: usize, extended: bool, payload: boo
             p3o = l.spans.len();
             p3b = l.spans.iter().map(|(a, b)| b - a).sum();
             let ms = merge_spans(l.spans.clone());
-            p3p = all_locs.iter().map(|locs| pages_in_spans(locs, &ms).0).sum();
+            p3p = all_locs
+                .iter()
+                .map(|locs| pages_in_spans(locs, &ms).0)
+                .sum();
         }
         // pages (row ranges of the start column) that hold at least one matched row
-        let mut hit: Vec<usize> = offsets.iter().map(|&o| pd.first_row.partition_point(|&fr| fr <= o) - 1).collect();
-        hit.sort_unstable(); hit.dedup();
-        let hit_warm = if pd.runs.len() > 1 { hit.iter().filter(|&&g| pd.run_of(g) == 0).count() } else { 0 };
+        let mut hit: Vec<usize> = offsets
+            .iter()
+            .map(|&o| pd.first_row.partition_point(|&fr| fr <= o) - 1)
+            .collect();
+        hit.sort_unstable();
+        hit.dedup();
+        let hit_warm = if pd.runs.len() > 1 {
+            hit.iter().filter(|&&g| pd.run_of(g) == 0).count()
+        } else {
+            0
+        };
         // start-column-only take at the matched offsets (coalesced)
         let log4 = Arc::new(Mutex::new(Log::default()));
-        let reader = RecReader { file: tokio::fs::File::open(path).await.unwrap(), gap: COALESCE_GAP_BYTES, log: log4.clone() };
+        let reader = RecReader {
+            file: tokio::fs::File::open(path).await.unwrap(),
+            gap: COALESCE_GAP_BYTES,
+            log: log4.clone(),
+        };
         let mut st = ParquetRecordBatchStreamBuilder::new_with_metadata(reader, meta.clone())
             .with_projection(ProjectionMask::leaves(pq_schema, [start_leaf]))
-            .with_row_selection(selection_from_offsets(&offsets)).with_batch_size(8192).build().unwrap();
+            .with_row_selection(selection_from_offsets(&offsets))
+            .with_batch_size(8192)
+            .build()
+            .unwrap();
         while let Some(_b) = st.try_next().await.unwrap() {}
-        let (q4, o4, b4, f4) = { let l = log4.lock().unwrap(); let ms = merge_spans(l.spans.clone());
-            (l.requested.len(), l.spans.len(), l.spans.iter().map(|(a,b)| b-a).sum::<u64>(), pages_in_spans(&start_locs, &ms).0) };
-        println!("  HIT buf={bi} matched_rows={} hit_pages={} (warm {hit_warm}, cold {}) startonly_take: req_pages={q4} ops={o4} bytes={b4} start_pages_in_fetched={f4}",
-            offsets.len(), hit.len(), hit.len() - hit_warm);
+        let (q4, o4, b4, f4) = {
+            let l = log4.lock().unwrap();
+            let ms = merge_spans(l.spans.clone());
+            (
+                l.requested.len(),
+                l.spans.len(),
+                l.spans.iter().map(|(a, b)| b - a).sum::<u64>(),
+                pages_in_spans(&start_locs, &ms).0,
+            )
+        };
+        println!(
+            "  HIT buf={bi} matched_rows={} hit_pages={} (warm {hit_warm}, cold {}) startonly_take: req_pages={q4} ops={o4} bytes={b4} start_pages_in_fetched={f4}",
+            offsets.len(),
+            hit.len(),
+            hit.len() - hit_warm
+        );
         let _ = req_bytes;
         println!(
             "  {bi}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
@@ -625,7 +744,14 @@ async fn main() {
     match a[1].as_str() {
         "rewrite" => rewrite(&a[2], &a[3], &a[4], a[5].parse().unwrap()),
         "measure" => {
-            measure(&a[2], &a[3], a[4].parse().unwrap(), a[5] == "ext", a[6] == "payload").await
+            measure(
+                &a[2],
+                &a[3],
+                a[4].parse().unwrap(),
+                a[5] == "ext",
+                a[6] == "payload",
+            )
+            .await
         }
         _ => panic!("usage"),
     }
