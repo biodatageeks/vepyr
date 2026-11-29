@@ -121,6 +121,10 @@ def _rename_shadowed_input_columns(
 # dropped before the batch leaves the source.
 _PLUGIN_FIELDS = "__vepyr_csq_fields"
 
+# The only region of the schema probe ``annotate()`` runs for a LazyFrame: a
+# contig name no input can have, so the probe selects no contig.
+_SCHEMA_PROBE_REGION = {"chrom": "vepyr.schema.probe.contig.that.cannot.exist"}
+
 
 def _plugin_column(values, dtype, per_variant: bool):
     """Shape one plugin field parsed out of CSQ: ``values`` is a list of one
@@ -1656,7 +1660,8 @@ def annotate(
     -----
     Filtering the returned ``LazyFrame`` on ``chrom``, ``start`` or ``end``
     restricts the *input* before annotation (region pushdown): unselected
-    contigs are skipped and indexed inputs are read by seek. Results are
+    contigs are skipped, their cache shards are not opened, and indexed inputs
+    are read by seek. Results are
     identical to filtering after ``collect()``. A ``RuntimeWarning`` is
     raised when the input has no ``.tbi``/``.csi`` index. See the "Region
     filters" section of the Polars DataFrames docs page for the recognised
@@ -2066,14 +2071,19 @@ def annotate(
         opts["vcf_record_layout"] = True
     elif preserve_record_layout is None and not nothing_selected:
         opts["vcf_record_layout"] = "auto"
-    options_json = json.dumps(opts)
 
-    # Get schema from a probe annotator (doesn't consume data).
+    # Get schema from a probe annotator (doesn't consume data). The probe is
+    # restricted to a region no input has, so the engine plans it without
+    # selecting a contig and opens no per-contig cache shard: which shards a
+    # query needs is only known at collect(), once a region filter has, or has
+    # not, narrowed the input. Planned over the whole input, the probe opened
+    # the shards of the first input contig, and a query on chr22 against a
+    # chr22-only cache failed here on chr1 before its filter was seen.
     engine_skip_csq = skip_csq and not plugin_field_names
     probe = _create_annotator(
         vcf,
         cache_dir,
-        options_json,
+        json.dumps({**opts, "regions": [_SCHEMA_PROBE_REGION]}),
         engine_skip_csq,
         None,
     )

@@ -99,6 +99,48 @@ class TestPartialCache:
             intact.select("chrom", "start", "most_severe_consequence")
         )
 
+    def test_region_filter_needs_only_the_shards_of_the_selected_contigs(
+        self, partial_cache_dir, metadata_cache_dir, tmp_path
+    ):
+        """An input contig without a shard must not fail a query that skips it.
+
+        Regression test for #314: ``annotate()`` planned its schema probe over
+        the whole input, which opened the shards of the first input contig, so
+        a query filtered to a contig the cache holds failed before its filter
+        was seen. The input here leads with a ``chr21`` record; the cache lists
+        ``chr21`` in its manifests and has shards for ``chr1`` only.
+        """
+        import vepyr
+
+        lines = (GOLDEN_DIR / "input.vcf").read_text().splitlines(keepends=True)
+        first = next(i for i, line in enumerate(lines) if not line.startswith("#"))
+        absent = "chr21\t" + lines[first].split("\t", 1)[1]
+        two_contigs = tmp_path / "two_contigs.vcf"
+        two_contigs.write_text("".join([*lines[:first], absent, *lines[first:]]))
+
+        lf = vepyr.annotate(
+            str(two_contigs),
+            partial_cache_dir,
+            reference_fasta=REFERENCE_FASTA,
+        )
+        with pytest.warns(RuntimeWarning, match="without a tabix/CSI index"):
+            selected = lf.filter(pl.col("chrom") == "chr1").collect()
+        intact = vepyr.annotate(
+            INPUT_VCF,
+            metadata_cache_dir,
+            reference_fasta=REFERENCE_FASTA,
+        ).collect()
+        assert selected.height == intact.height > 0
+        assert selected.select("chrom", "start", "most_severe_consequence").equals(
+            intact.select("chrom", "start", "most_severe_consequence")
+        )
+
+        # With no region filter every input contig takes part, and the query
+        # fails on the shard that is missing. Polars wraps the source's
+        # RuntimeError in a ComputeError; match the text.
+        with pytest.raises(Exception, match=r"shard footer '.*chr21\.parquet'"):
+            lf.collect()
+
     def test_cache_without_manifest_still_fails_on_the_manifest(
         self, metadata_cache_dir, tmp_path
     ):
