@@ -28,7 +28,7 @@ MAIN_TEX = ROOT / "vepyr-main.tex"
 TOOLS = ["VEP", "fastVEP", "vep-rs", "vepyr"]
 
 # (name, release, git commit of the code described). Compact panel: the release
-# tags compared in Section 10 of the supplement; VEP is the ensembl-vep
+# tags compared in Section sec:engines of the supplement; VEP is the ensembl-vep
 # release/116.0 tag (plugins: VEP_plugins release/116, 59b34e5).
 HEAD = {
     "VEP": ("Ensembl VEP", "116.0", "57ea5c5"),

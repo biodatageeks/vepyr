@@ -82,6 +82,10 @@ DESCRIPTION = (
     "in vepyr 0.11.0. (D2) Annotation and filtering against VEP and filter_vep. (E) Performance."
 )
 
+# The supplementary section with the tool releases; tools/make_numbers.py sets it from the
+# supplement's \label{sec:engines} before Figure 1 is drawn.
+SUPP_SECTION_ENGINES = "10"
+
 
 def undot(text: str) -> str:
     return REWRITE.get(text, text.replace(" · ", ", "))
@@ -137,7 +141,7 @@ def table_panel() -> tuple[fig.Scene, float]:
         18,
         900,
         36,
-        "release and git commit under each name, details in Supplementary Section 10",
+        f"release and git commit under each name, details in Supplementary Section {SUPP_SECTION_ENGINES}",
         font_size=20,
         color=GREY,
         align="right",

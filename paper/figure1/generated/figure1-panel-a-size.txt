@@ -1,5 +1,5 @@
 # Size of the Figure 1A table typeset by pdflatex with the class of vepyr-main.tex,
 # written by tools/figure1/panel_a.py; measured again when the table or class changes.
-sha256 be0839031ec218c7b27be2dbc1f1ff6bd696211677a56c4ea3aa8bbf72e328f7
+sha256 15d570ff545c48b3ede0f1d86d3970f155c83e03b6c761074f4888ce8881d33b
 width_pt 968.53154
 height_pt 175.46260
