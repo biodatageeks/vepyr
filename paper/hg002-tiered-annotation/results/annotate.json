@@ -1,0 +1,52 @@
+{
+  "variants": 4096123,
+  "seconds": 180.6,
+  "workers": 8,
+  "plugins": [
+    "clinvar",
+    "alphamissense",
+    "spliceai",
+    "cadd"
+  ],
+  "vepyr": "0.11.0",
+  "polars": "1.44.2",
+  "polars_bio": "0.38.0",
+  "chroms": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22"
+  ],
+  "host": {
+    "platform": "macOS-15.5-arm64-arm-64bit",
+    "logical_cpus": 8,
+    "model": "MacBook Air",
+    "model_id": "Mac14,2",
+    "chip": "Apple M2",
+    "memory": "24 GB",
+    "ram_bytes": 25769803776,
+    "power": "AC"
+  },
+  "cache": {
+    "repo_id": "biodatageeks/vepyr_116_GRCh38_ensembl",
+    "commit": "02d7acf270f8ae63e3bfeca01f210923cc5192cf"
+  }
+}
