@@ -18,7 +18,13 @@ nextflow_workflow {
 
         config "./nextflow.config"
 
+        // raw.githubusercontent.com serves blobs, not directory trees, so the cache
+        // is published as an archive and extracted here.
+        def cache
         setup {
+            // params.modules_testdata_base_path is null outside the process string, so use the same env var and default as tests/config/nf-test.config
+            def modules_testdata_base_path = System.getenv('NXF_MODULES_TESTDATA_BASE') ?: 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/'
+            cache = extract(modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/cache.tar.gz').resolve('cache')
             run("BCFTOOLS_NORM", alias: "BCFTOOLS_JOIN_MULTIALLELICS") {
                 script "modules/nf-core/bcftools/norm/main.nf"
                 process {
@@ -41,7 +47,7 @@ nextflow_workflow {
             workflow {
                 """
                 input[0] = BCFTOOLS_JOIN_MULTIALLELICS.out.vcf.map { _meta, vcf -> [ [ id:'test' ], vcf, [] ] }
-                input[1] = [[], []]
+                input[1] = [ [ id:'116_GRCh38_ensembl' ], file('${cache}') ]
                 input[2] = channel.value([
                     [ id:'GRCh38' ],
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/reference.fa.gz', checkIfExists: true),
@@ -51,7 +57,7 @@ nextflow_workflow {
                 input[3] = 116
                 input[4] = [[], []]
                 input[5] = true
-                input[6] = 'biodatageeks/vepyr_116_GRCh38_ensembl'
+                input[6] = ''
                 """
             }
         }
@@ -59,7 +65,7 @@ nextflow_workflow {
         then {
             assertAll(
                 { assert workflow.success },
-                { assert workflow.trace.tasks().count { it.name.contains('HUGGINGFACE_DOWNLOAD') } == 1 },
+                { assert !workflow.trace.tasks().any { it.name.contains('HUGGINGFACE_DOWNLOAD') } },
                 { assert workflow.out.vcf_tbi.size() == 1 },
                 { assert file(workflow.out.vcf_tbi[0][2]).exists() },
                 { assert workflow.trace.tasks().collect { it.name.tokenize(' ')[0] }.toSet().containsAll(['VCF_ANNOTATE_VEPYR:BCFTOOLS_NORM', 'VCF_ANNOTATE_VEPYR:VEPYR_ANNOTATE']) },
@@ -77,7 +83,11 @@ nextflow_workflow {
 
         config "./nextflow.config"
 
+        def cache
         setup {
+            // params.modules_testdata_base_path is null outside the process string, so use the same env var and default as tests/config/nf-test.config
+            def modules_testdata_base_path = System.getenv('NXF_MODULES_TESTDATA_BASE') ?: 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/'
+            cache = extract(modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/cache.tar.gz').resolve('cache')
             run("BCFTOOLS_NORM", alias: "BCFTOOLS_JOIN_MULTIALLELICS") {
                 script "modules/nf-core/bcftools/norm/main.nf"
                 process {
@@ -103,7 +113,7 @@ nextflow_workflow {
             workflow {
                 """
                 input[0] = BCFTOOLS_JOIN_MULTIALLELICS.out.vcf.map { _meta, vcf -> [ [ id:'test' ], vcf, [] ] }
-                input[1] = [[], []]
+                input[1] = [ [ id:'116_GRCh38_ensembl' ], file('${cache}') ]
                 input[2] = channel.value([
                     [ id:'GRCh38' ],
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/reference.fa.gz', checkIfExists: true),
@@ -113,7 +123,7 @@ nextflow_workflow {
                 input[3] = 116
                 input[4] = [[], []]
                 input[5] = true
-                input[6] = 'biodatageeks/vepyr_116_GRCh38_ensembl'
+                input[6] = ''
                 """
             }
         }
@@ -121,7 +131,7 @@ nextflow_workflow {
         then {
             assertAll(
                 { assert workflow.success },
-                { assert workflow.trace.tasks().count { it.name.contains('HUGGINGFACE_DOWNLOAD') } == 1 },
+                { assert !workflow.trace.tasks().any { it.name.contains('HUGGINGFACE_DOWNLOAD') } },
                 { assert workflow.out.vcf_tbi.size() == 1 },
                 { assert file(workflow.out.vcf_tbi[0][2]).exists() },
                 { assert workflow.trace.tasks().collect { it.name.tokenize(' ')[0] }.toSet().containsAll(['VCF_ANNOTATE_VEPYR:BCFTOOLS_NORM', 'VCF_ANNOTATE_VEPYR:VEPYR_ANNOTATE']) },
@@ -137,7 +147,12 @@ nextflow_workflow {
 
     test("homo_sapiens - vcf - no normalise") {
 
-        config "./nextflow.config"
+        def cache
+        setup {
+            // params.modules_testdata_base_path is null outside the process string, so use the same env var and default as tests/config/nf-test.config
+            def modules_testdata_base_path = System.getenv('NXF_MODULES_TESTDATA_BASE') ?: 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/'
+            cache = extract(modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/cache.tar.gz').resolve('cache')
+        }
 
         when {
             workflow {
@@ -147,7 +162,7 @@ nextflow_workflow {
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/input.vcf.gz', checkIfExists: true),
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/input.vcf.gz.tbi', checkIfExists: true)
                 ])
-                input[1] = [[], []]
+                input[1] = [ [ id:'116_GRCh38_ensembl' ], file('${cache}') ]
                 input[2] = channel.value([
                     [ id:'GRCh38' ],
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/reference.fa.gz', checkIfExists: true),
@@ -157,7 +172,7 @@ nextflow_workflow {
                 input[3] = 116
                 input[4] = [[], []]
                 input[5] = false
-                input[6] = 'biodatageeks/vepyr_116_GRCh38_ensembl'
+                input[6] = []
                 """
             }
         }
@@ -165,7 +180,7 @@ nextflow_workflow {
         then {
             assertAll(
                 { assert workflow.success },
-                { assert workflow.trace.tasks().count { it.name.contains('HUGGINGFACE_DOWNLOAD') } == 1 },
+                { assert !workflow.trace.tasks().any { it.name.contains('HUGGINGFACE_DOWNLOAD') } },
                 { assert workflow.out.vcf_tbi.size() == 1 },
                 { assert file(workflow.out.vcf_tbi[0][2]).exists() },
                 { assert !workflow.trace.tasks().any { it.name.startsWith('VCF_ANNOTATE_VEPYR:BCFTOOLS_NORM') } },
@@ -181,6 +196,9 @@ nextflow_workflow {
         config "./nextflow.config"
 
         when {
+            params {
+                hf_download_args = "--revision 02d7acf270f8ae63e3bfeca01f210923cc5192cf --include '*/chr22.parquet' --include '*/chrom_manifest.json'"
+            }
             workflow {
                 """
                 input[0] = channel.of('test', 'test2').map { id -> [
@@ -272,7 +290,7 @@ nextflow_workflow {
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/input.vcf.gz', checkIfExists: true),
                     []
                 ])
-                input[1] = [[], []]
+                input[1] = [ [ id:'116_GRCh38_ensembl' ], file('cache') ]
                 input[2] = channel.value([
                     [ id:'GRCh38' ],
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/reference.fa.gz', checkIfExists: true),
@@ -282,7 +300,7 @@ nextflow_workflow {
                 input[3] = []
                 input[4] = [[], []]
                 input[5] = true
-                input[6] = 'biodatageeks/vepyr_116_GRCh38_ensembl'
+                input[6] = ''
                 """
             }
         }
@@ -290,7 +308,7 @@ nextflow_workflow {
         then {
             assertAll(
                 { assert workflow.success },
-                { assert workflow.trace.tasks().count { it.name.contains('HUGGINGFACE_DOWNLOAD') } == 1 },
+                { assert !workflow.trace.tasks().any { it.name.contains('HUGGINGFACE_DOWNLOAD') } },
                 { assert workflow.out.vcf_tbi.size() == 1 },
                 { assert file(workflow.out.vcf_tbi[0][2]).exists() },
                 { assert snapshot(workflow.out).match() }
@@ -300,24 +318,7 @@ nextflow_workflow {
 
     test("homo_sapiens - vcf - cache and Hugging Face repo - fails") {
 
-        config "./nextflow.config"
-
         options "-stub"
-
-        setup {
-            run("HUGGINGFACE_DOWNLOAD") {
-                script "modules/nf-core/huggingface/download/main.nf"
-                process {
-                    """
-                    input[0] = channel.of([
-                        [ id:'116_GRCh38_ensembl' ],
-                        'datasets/biodatageeks/vepyr_116_GRCh38_ensembl',
-                        []
-                    ])
-                    """
-                }
-            }
-        }
 
         when {
             workflow {
@@ -327,7 +328,10 @@ nextflow_workflow {
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/input.vcf.gz', checkIfExists: true),
                     []
                 ])
-                input[1] = HUGGINGFACE_DOWNLOAD.out.output.collect()
+                input[1] = channel.value([
+                    [ id:'cache' ],
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/cache.tar.gz', checkIfExists: true)
+                ])
                 input[2] = channel.value([
                     [ id:'GRCh38' ],
                     file(params.modules_testdata_base_path + 'genomics/homo_sapiens/vepyr/reference.fa.gz', checkIfExists: true),
@@ -345,7 +349,7 @@ nextflow_workflow {
         then {
             assertAll(
                 { assert workflow.failed },
-                { assert workflow.stdout.any { it.contains('set either ch_cache or val_hf_repo, not both') } }
+                { assert workflow.errorReport.contains('set either ch_cache or val_hf_repo, not both') }
             )
         }
     }
@@ -380,7 +384,7 @@ nextflow_workflow {
         then {
             assertAll(
                 { assert workflow.failed },
-                { assert workflow.stdout.any { it.contains('no cache given, set ch_cache or val_hf_repo') } }
+                { assert workflow.errorReport.contains('no cache given, set ch_cache or val_hf_repo') }
             )
         }
     }

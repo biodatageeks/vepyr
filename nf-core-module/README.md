@@ -95,8 +95,9 @@ The runner picks the host's platform, reads that platform's Docker image from
 `dev/nf-test.config`. The `bcftools/norm` and `huggingface/download` images are
 linux/amd64 only; `dev/local.config` runs them under emulation, which works
 because bcftools and the `hf` CLI, unlike vepyr, need no AVX. The Hugging Face
-module and subworkflow tests download chr22 of the published 116 Ensembl cache,
-so they need network access.
+test of the subworkflow downloads chr22 of the published 116 Ensembl cache, so
+it needs network access; the other tests unpack `cache.tar.gz` of the test data
+with `extract()` of nft-utils.
 Extra arguments go to `nf-test`.
 
 | Host | Platform picked | Image (from `meta.yml`) |
@@ -158,12 +159,12 @@ cd nf-core-module
 
 # Module tests, test data from nf-core/test-datasets (Apple Silicon)
 VEPYR_DOCKER_PLATFORM=linux/arm64 \
-VEPYR_CONTAINER=community.wave.seqera.io/library/htslib_vepyr:ebb29e9a21ff05c9 \
+VEPYR_CONTAINER=community.wave.seqera.io/library/htslib_vepyr:385be92fa8c5c3ad \
 nf-test test modules/nf-core/vepyr/annotate/tests/main.nf.test --config dev/nf-test.config
 
 # Offline VEP parity test
 VEPYR_DOCKER_PLATFORM=linux/arm64 \
-VEPYR_CONTAINER=community.wave.seqera.io/library/htslib_vepyr:ebb29e9a21ff05c9 \
+VEPYR_CONTAINER=community.wave.seqera.io/library/htslib_vepyr:385be92fa8c5c3ad \
 VEPYR_HG002_CHR22="$PWD/../tests/data/hg002_chr22" \
 nf-test test dev/tests/hg002_chr22.nf.test --config dev/nf-test.config
 ```
@@ -171,8 +172,9 @@ nf-test test dev/tests/hg002_chr22.nf.test --config dev/nf-test.config
 | Variable | Read by | Value |
 |---|---|---|
 | `VEPYR_DOCKER_PLATFORM` | `dev/local.config` | `linux/arm64` (Apple Silicon, Linux aarch64) or `linux/amd64` (Linux x86_64) |
-| `VEPYR_CONTAINER` | `dev/local.config` | required: the `containers.docker` image for that platform from `meta.yml` — `…:ebb29e9a21ff05c9` (arm64) or `…:408f2021357958aa` (amd64) |
+| `VEPYR_CONTAINER` | `dev/local.config` | required: the `containers.docker` image for that platform from `meta.yml` — `…:385be92fa8c5c3ad` (arm64) or `…:545111e4caf30b93` (amd64) |
 | `VEPYR_NF_TESTDATA` | `dev/local.config` | base of the module test data, with a trailing slash. Unset: nf-core's `https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/`. The runner points it at `.testdata/data/`; the example above leaves it unset. |
+| `NXF_MODULES_TESTDATA_BASE` | the tests' `setup` blocks, `tests/config/nf-test.config` | the same base, read where `params` is not available: `extract()` takes `cache.tar.gz` from it. Set it to the value of `VEPYR_NF_TESTDATA`, as the runner does, or leave both unset. |
 | `VEPYR_NF_TESTDATA=published` | `dev/nf-test-local.sh` | the runner skips staging and runs against nf-core's published test-datasets, as the committed snapshots were made |
 | `VEPYR_NF_TESTS` | `dev/nf-test-local.sh` | space-separated test files to run instead of the default four |
 | `VEPYR_HG002_CHR22` | `dev/local.config` | absolute path to `tests/data/hg002_chr22`; the parity test only |
@@ -181,18 +183,17 @@ The test appends file paths to `VEPYR_NF_TESTDATA`, so the base URL itself is
 never fetched — opening it in a browser gives 404, because
 raw.githubusercontent.com serves files, not directories.
 
-The module test needs `modules/nf-core/untar/`; `dev/nf-test-local.sh` fetches
-it on first run.
-
 **Snapshots.** Each run of `main.nf.test` compares against, or creates,
 `modules/nf-core/vepyr/annotate/tests/main.nf.test.snap`. A leftover file from
 an earlier run — for instance one where a task failed and nf-test recorded empty
 outputs — fails the next run with `Different Snapshot`. Delete it, or pass
 `--update-snapshot` to rewrite it.
 
-The committed `main.nf.test.snap` files are verbatim copies from
-nf-core/modules (commit `79f59f34008aa403b409acd90df0cd9328023653`). Refresh them with the module
-and subworkflow when upstream changes. CI runs the submission tests against the
+The module, the subworkflow, their tests and the committed `main.nf.test.snap`
+files are verbatim copies from nf-core/modules (commit
+`26158711fff073dc363a93d192962119b5dec21e`, vepyr 0.11.0); the runner fetches
+`bcftools/norm` and `huggingface/download` at the same commit. Refresh all of
+them together when upstream changes. CI runs the submission tests against the
 published test data (`VEPYR_NF_TESTDATA=published`) with `--ci`, after
 rewriting only the vepyr version in its working copy to the version of the
 wheel under test (`ci/ci_helpers.py snap-version`). A local run against
@@ -222,7 +223,7 @@ Treat any *second* failure as a genuine regression.
    for linux-64, linux-aarch64, osx-64 and osx-arm64, as a single abi3 build
    (`python >=3.10`).
 2. **~~Resolve the container URIs.~~** Done: `nf-core modules containers create
-   vepyr/annotate` built Docker and Singularity images of `bioconda::vepyr` (now 0.9.0)
+   vepyr/annotate` built Docker and Singularity images of `bioconda::vepyr` (now 0.11.0)
    for linux/amd64 and linux/arm64, wrote them and the conda lock files into
    `meta.yml`, and set the amd64 URIs in `main.nf`. Rerun it whenever
    `environment.yml` changes.
@@ -237,10 +238,10 @@ Treat any *second* failure as a genuine regression.
    this fixture is small enough that the module can assert on real annotation
    output.
 
-   The archive remains part of the published test-datasets fixture, but the
-   vepyr module and subworkflow tests now download the pinned chr22 cache from
-   Hugging Face. The older archive predates the cache refresh that added fields
-   required by the R6 engine.
+   The published archive was rebuilt on 2026-11-01 after the cache refresh
+   (transcript `gene_start`/`gene_end` added), and the module and subworkflow
+   tests unpack it again. Only the Hugging Face test of the subworkflow
+   downloads the pinned chr22 cache.
 4. **~~Generate the snapshots.~~** Done in the nf-core/modules PRs. With 2 and 3 done, against nf-core's published
    URLs (`VEPYR_NF_TESTDATA` unset):
    `nf-test test modules/nf-core/vepyr/annotate/tests/main.nf.test subworkflows/nf-core/vcf_annotate_vepyr/tests/main.nf.test --update-snapshot`
@@ -252,7 +253,7 @@ Treat any *second* failure as a genuine regression.
 ## Scope
 
 Twelve flags, covering the configuration validated against Ensembl VEP plus what
-a workflow engine needs. From vepyr 0.9.0, which the module pins, annotation
+a workflow engine needs. From vepyr 0.9.0 (the module pins 0.11.0), annotation
 always runs `--everything`, so `--fasta` is required and `--everything`/`--hgvsc`
 are accepted and ignored; the module stops before the task when no FASTA is given. The pick family and `--fields` are additive later and
 need no engine work — see `docs/superpowers/specs/2026-09-07-nf-core-vepyr-module-design.md`.
