@@ -8,10 +8,11 @@
 # picks the one matching the host from meta.yml, so an arm64 host never runs the
 # amd64 image under emulation (it dies with SIGILL: the emulated guest has no AVX).
 # It also
-#   1. fetches the upstream modules the tests need (pinned): BCFTOOLS_NORM for
-#      the subworkflow and HUGGINGFACE_DOWNLOAD for the module and subworkflow,
-#   2. stages the golden fixture, since it is not on nf-core/test-datasets yet,
-#   3. runs both test files with dev/nf-test.config.
+#   1. fetches the upstream modules the subworkflow needs (pinned):
+#      BCFTOOLS_NORM and HUGGINGFACE_DOWNLOAD,
+#   2. stages the test data from the offline fixture, unless
+#      VEPYR_NF_TESTDATA=published selects nf-core's published test-datasets,
+#   3. runs the test files with dev/nf-test.config.
 #
 # Env: NF_TEST (nf-test binary, default `nf-test` on PATH),
 # VEPYR_DOCKER_PLATFORM (default: linux/arm64 or linux/amd64 from `uname -m`),
@@ -94,8 +95,9 @@ fetch_module() {
     mv "${fetch_tmp}" "${dir}"
     trap - EXIT
 }
-fetch_module bcftools/norm 45778ac3f84844e33a7afd9282a3a26409c277b2
-fetch_module huggingface/download 45778ac3f84844e33a7afd9282a3a26409c277b2
+# The nf-core/modules commit the module and subworkflow here were copied from.
+fetch_module bcftools/norm 26158711fff073dc363a93d192962119b5dec21e
+fetch_module huggingface/download 26158711fff073dc363a93d192962119b5dec21e
 
 testdata="${module_root}/.testdata"
 fixture="${module_root}/../tests/data/hg002_chr22"
@@ -104,7 +106,7 @@ fixture="${module_root}/../tests/data/hg002_chr22"
 # published test-datasets (what the committed snapshots were made from) and
 # skip local staging. Anything else (or unset) stages .testdata/ as before.
 if [[ "${VEPYR_NF_TESTDATA:-}" == "published" ]]; then
-    unset VEPYR_NF_TESTDATA
+    unset VEPYR_NF_TESTDATA NXF_MODULES_TESTDATA_BASE
 else
     shopt -s nullglob
     stage_inputs=(
@@ -127,6 +129,10 @@ else
         echo "${stage_hash}" > "${stage_stamp}"
     fi
     export VEPYR_NF_TESTDATA="${testdata}/data/"
+    # The tests unpack cache.tar.gz with extract() in their setup block, where
+    # params are not available: they read this variable, as nf-core/modules'
+    # tests/config/nf-test.config does.
+    export NXF_MODULES_TESTDATA_BASE="${VEPYR_NF_TESTDATA}"
 fi
 
 # VEPYR_NF_TESTS: space-separated subset of test files (default: all four).

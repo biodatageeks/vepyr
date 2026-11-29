@@ -88,7 +88,7 @@ profiles {
         docker.runOptions = '--platform=linux/arm64'
         process {
             withName: 'VEPYR_ANNOTATE' {
-                container = 'community.wave.seqera.io/library/htslib_vepyr:ebb29e9a21ff05c9'
+                container = 'community.wave.seqera.io/library/htslib_vepyr:385be92fa8c5c3ad'
             }
         }
     }
@@ -290,8 +290,8 @@ is the directory that *contains* `plugin/`. See [Plugins](plugins.md).
 
 | Engine | linux/amd64 | linux/arm64 |
 |---|---|---|
-| Docker | `community.wave.seqera.io/library/htslib_vepyr:408f2021357958aa` | `community.wave.seqera.io/library/htslib_vepyr:ebb29e9a21ff05c9` |
-| Singularity / Apptainer | `oras://community.wave.seqera.io/library/htslib_vepyr:5f4d3201731219a4` | `oras://community.wave.seqera.io/library/htslib_vepyr:76a3378692bb013e` |
+| Docker | `community.wave.seqera.io/library/htslib_vepyr:545111e4caf30b93` | `community.wave.seqera.io/library/htslib_vepyr:385be92fa8c5c3ad` |
+| Singularity / Apptainer | `oras://community.wave.seqera.io/library/htslib_vepyr:d8fa79830bfe9f1d` | `oras://community.wave.seqera.io/library/htslib_vepyr:24831b4d1db37477` |
 
 They are [Seqera Wave](https://seqera.io/containers/) builds of the module's
 `environment.yml`: `bioconda::vepyr` and `bioconda::htslib` (for `tabix`). The
@@ -315,7 +315,7 @@ a `container` override.
     ```groovy
     process {
         withName: 'VEPYR_ANNOTATE' {
-            container = 'oras://community.wave.seqera.io/library/htslib_vepyr:76a3378692bb013e'
+            container = 'oras://community.wave.seqera.io/library/htslib_vepyr:24831b4d1db37477'
         }
     }
     ```

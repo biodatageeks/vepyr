@@ -66,21 +66,25 @@ def test_cache_pins_match_published_pins_and_golden_manifests() -> None:
 
 
 def test_nf_core_cache_downloads_use_the_published_ensembl_pin() -> None:
-    """The nf-test cache setup uses the same pinned chr22 Ensembl dataset."""
+    """The nf-test Hugging Face download uses the same pinned chr22 Ensembl dataset.
+
+    Only the subworkflow test downloads from Hugging Face; the other tests
+    unpack cache.tar.gz from nf-core/test-datasets. The arguments are set in
+    the test itself, as in nf-core/modules.
+    """
     revision = _published_cache_pins()[(116, "GRCh38", "ensembl")]
-    test_configs = (
-        PROJECT_ROOT
-        / "nf-core-module/modules/nf-core/vepyr/annotate/tests/nextflow.config",
+    subworkflow_test = (
         PROJECT_ROOT
         / "nf-core-module/subworkflows/nf-core/vcf_annotate_vepyr/tests"
-        / "nextflow.config",
+        / "main.nf.test"
     )
 
-    for config_path in test_configs:
-        config = config_path.read_text(encoding="utf-8")
-        assert f"--revision {revision}" in config
-        assert "--include '*/chr22.parquet'" in config
-        assert "--include '*/chrom_manifest.json'" in config
+    text = subworkflow_test.read_text(encoding="utf-8")
+    download_args = [line for line in text.splitlines() if "hf_download_args" in line]
+    assert len(download_args) == 1
+    assert f"--revision {revision}" in download_args[0]
+    assert "--include '*/chr22.parquet'" in download_args[0]
+    assert "--include '*/chrom_manifest.json'" in download_args[0]
 
 
 def test_a_short_sha_is_rejected(tmp_path: Path) -> None:
