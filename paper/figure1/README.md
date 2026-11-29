@@ -5,7 +5,7 @@ measured value printed in its main text and supplement. One script reads the fil
 and writes the figure as TikZ and the values as LaTeX macros.
 
 The generator is maintained in the paper repository. This copy was taken from its commit
-`0547a25` (2026-11-28). The folder keeps the paper repository's relative layout, so the scripts
+`a71d0d6` (2026-11-29). The folder keeps the paper repository's relative layout, so the scripts
 run here as they are.
 
 ## Layout
@@ -15,11 +15,13 @@ run here as they are.
 | `tools/make_numbers.py` | the entry point |
 | `tools/figure1/` | the modules that draw Figure 1 (13 Python files; `README.md` describes them) |
 | `data/` | the inputs: every measured value, entered once (`data/README.md` lists each file, the keys it gives and where the paper uses them) |
-| `generated/data.tex` | output: 1,574 values, already formatted, used in the paper as `\val{key}` |
+| `generated/data.tex` | output: 1,637 values, already formatted, used in the paper as `\val{key}` |
 | `figures/figure1-tikz.tex` | output: Figure 1 as TikZ |
 | `figures/figure1-table.tex` | output: the table of panel A (`\figonetable`) |
 | `generated/figure1-panel-a-size.txt` | output: the typeset size of the panel A table, which the layout needs |
 | `vepyr-main.tex` | a stub with the manuscript's `\documentclass` line, not the manuscript (see "Size of the panel A table") |
+| `supplementary/vepyr-supplementary.tex` | a stub with the supplement's table labels, not the supplement (see "Stub of the supplement") |
+| `supplementary/figures/figS_hg002_summary.pdf` | the summary figure of the trio analysis, the same file as `paper/hg002-tiered-annotation/figures/figS_hg002_summary.pdf` (see "Stub of the supplement") |
 
 ## Running it
 
@@ -33,7 +35,7 @@ Only the Python standard library is used (run here with Python 3.12). With the f
 the first command reports all four outputs as `unchanged` and `--check` exits with status 0.
 After `figures/figure1-tikz.tex`, `figures/figure1-table.tex` and `generated/data.tex` are
 deleted, the first command writes them again, byte for byte the files of the paper repository at
-`0547a25`.
+`a71d0d6`.
 
 To change a value, edit the file in `data/` and run the script (`data/README.md`, "How to change
 a number").
@@ -61,10 +63,7 @@ a number").
 
 ## Differences from the paper repository
 
-- `generated/figure1-panel-a-size.txt` is the file the generator writes from these inputs. The
-  file committed at `0547a25` carries the key of an earlier `data.tex`; width and height are the
-  same.
-- `vepyr-main.tex` is a stub.
+- `vepyr-main.tex` and `supplementary/vepyr-supplementary.tex` are stubs.
 - The logos of panel C1 (`figures/logos-bw/*.png`, 11 files) are not copied: they are third-party
   trademarks and stay in the paper repository. Generating the outputs does not read them.
 - The Python files went through this repository's pre-commit hooks (`ruff check --fix`,
@@ -83,6 +82,21 @@ the `\documentclass` line of `vepyr-main.tex`, the table and `data.tex`.
   `oup-authoring-template`. The class is found if it is installed with TeX (as in TeX Live) or
   placed in this folder.
 - Without `pdflatex`, the script prints a warning and uses the stored size.
+
+## Stub of the supplement
+
+The main text and the supplement are separate documents, so the main text cites a supplementary
+table as `\val{supp.tab.<name>}`. `tools/make_numbers.py` takes these numbers from
+`supplementary/vepyr-supplementary.tex`: it counts the `\caption` commands of the `table`,
+`table*` and `longtable` environments in document order and gives each `\label{tab:<name>}` the
+number of the caption before it. The stub holds one line per table environment with an empty
+caption and the label, in the order of the supplement, and nothing else. When a table is added,
+removed or moved in the supplement, the stub gets the same change.
+
+The script also checks that `supplementary/figures/figS_hg002_summary.pdf` was drawn from the
+trio results in `data/figure1/hg002-tiered-annotation/`: the figure records the SHA-256 of their
+`summary.json` in its metadata. The file here is identical to the one in
+`paper/hg002-tiered-annotation/figures/`; without it `--check` reports a problem.
 
 ## Compiling the figure
 

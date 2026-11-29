@@ -6,13 +6,13 @@ logarithmic time axis:
 
 * VEP + filter_vep: VEP 116 --fork 7 on the whole of chr22, then filter_vep (hollow square);
   for the region query R1 the baseline extracts the region with bcftools first (Supplementary
-  Table S23), and its filter_vep time is not reported separately;
+  Table tab:sliced), and its filter_vep time is not reported separately;
 * filter_vep alone (hollow circle);
 * vepyr: annotation and the Polars filter in one lazy query, the slowest of its three outputs
-  (collect, sink_vcf, sink_parquet), as in Supplementary Tables S22-S27 (filled circle).
+  (collect, sink_vcf, sink_parquet), as in Supplementary Tables tab:summary to tab:e2e8 (filled circle).
 
 The values are read from data/raw/polars_chr22_v0110_e2e{,_sliced}.csv, the files that also
-give Supplementary Tables S22-S27 (tools/make_numbers.py, polars_values). Speed-ups are computed
+give Supplementary Tables tab:summary to tab:e2e8 (tools/make_numbers.py, polars_values). Speed-ups are computed
 from the unrounded times and rounded half up, as everywhere in the paper.
 
     python build_e2e.py [--render]
@@ -53,7 +53,7 @@ def half_up(x: float, places: int = 0) -> Decimal:
 
 
 def secs(x: float) -> str:
-    """Seconds as in Supplementary Tables S23-S27 (make_numbers.secs): 2 decimals below 10 s,
+    """Seconds as in Supplementary Tables tab:sliced to tab:e2e8 (make_numbers.secs): 2 decimals below 10 s,
     1 below 1,000 s."""
     return f"{half_up(x, 2 if x < 10 else 1 if x < 1000 else 0):,} s"
 
