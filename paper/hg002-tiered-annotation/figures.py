@@ -3,6 +3,9 @@
 
 Reads the tables written by ``analysis.py analyze`` from results/ and writes
 vector PDFs (and PNG previews) to figures/. Monochrome, to match Figure 1.
+
+    python figures.py                  # results/ -> figures/
+    python figures.py results-chr22    # another results directory -> its figures/
 """
 
 from __future__ import annotations
@@ -19,7 +22,7 @@ import polars as pl  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 RESULTS = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "results"
-FIGURES = HERE / "figures"
+FIGURES = RESULTS / "figures" if len(sys.argv) > 1 else HERE / "figures"
 
 INK = "#111111"
 MID = "#6b6b6b"

@@ -3,3 +3,5 @@
 *.out
 *.toc
 __pycache__/
+figures/*.png
+results-chr*/

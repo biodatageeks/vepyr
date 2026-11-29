@@ -11,10 +11,13 @@ Tier 3  ad hoc sources, read directly from their URLs on every run with
     python analysis.py annotate   # tiers 1+2: annotated frame -> Parquet
     python analysis.py analyze    # tier 3 + downstream analysis -> results/
 
-Paths to local inputs are taken from HG002_DATA (default: ../data_vepyr
-layout used on the authoring machine); HG002_CACHE, HG002_ANNOTATED and
-HG002_RESULTS override the core cache, the annotated Parquet file and the
-results directory.
+Local inputs are read from the directory named by HG002_DATA (required; the
+layout is in README.md). HG002_CACHE, HG002_ANNOTATED and HG002_RESULTS
+override the core cache, the annotated Parquet file and the results directory.
+
+Smoke mode: HG002_CHROMS=22 (or a comma-separated list of autosomes) runs the
+same code on those chromosomes only, with caches downloaded for them alone. Its
+results go to results-chr22/ and are not the results reported in the paper.
 """
 
 from __future__ import annotations
@@ -40,15 +43,32 @@ from scipy.stats import fisher_exact  # noqa: E402
 T_IMPORTS = time.perf_counter() - T_SESSION
 
 HERE = Path(__file__).resolve().parent
-RESULTS = Path(os.environ.get("HG002_RESULTS", HERE / "results"))
-DATA = Path(os.environ.get("HG002_DATA", "/Users/tgambin/workspace/data_vepyr"))
+AUTOSOMES = [str(c) for c in range(1, 23)]
+_chroms = [
+    c.strip().removeprefix("chr")
+    for c in os.environ.get("HG002_CHROMS", "").split(",")
+    if c.strip()
+]
+if not set(_chroms) <= set(AUTOSOMES):
+    raise SystemExit(f"HG002_CHROMS: autosomes 1-22 only, got {_chroms}")
+SMOKE = bool(_chroms) and set(_chroms) != set(AUTOSOMES)
+CHROMS = sorted(set(_chroms), key=int) if SMOKE else AUTOSOMES
+TAG = "" if not SMOKE else ".chr" + "-".join(CHROMS)
+RESULTS = Path(
+    os.environ.get(
+        "HG002_RESULTS", HERE / ("results" if not SMOKE else "results-" + TAG[1:])
+    )
+)
+# Path("") is ".": the stages that read local inputs check HG002_DATA first.
+DATA = Path(os.environ.get("HG002_DATA", ""))
 VCF = DATA / "hg002" / "HG002_v4.2.1.split.vcf.gz"
 CACHE = Path(os.environ.get("HG002_CACHE", DATA / "vepyr_cache" / "116_GRCh38_ensembl"))
 PLUGIN_ROOT = DATA / "vepyr_plugin_cache"
 FASTA = DATA / "Homo_sapiens.GRCh38.dna.primary_assembly.fa"
 ANNOTATED = Path(
     os.environ.get(
-        "HG002_ANNOTATED", DATA / "hg002" / "HG002_v4.2.1.vepyr116.plugins.parquet"
+        "HG002_ANNOTATED",
+        DATA / "hg002" / f"HG002_v4.2.1.vepyr116.plugins{TAG}.parquet",
     )
 )
 PLUGINS = ["clinvar", "alphamissense", "spliceai", "cadd"]
@@ -68,8 +88,9 @@ URL = {
     "HG003_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
     "hg004_bed": f"{TRIO}/HG004_NA24143_mother/NISTv4.2.1/GRCh38/"
     "HG004_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
-    # polars-bio 0.36 streams VCF from object stores (S3/GCS/Azure) but not
-    # from plain HTTP(S); the GIAB release is mirrored in the public s3://giab.
+    # polars-bio streams VCF from object stores (S3/GCS/Azure) but not from
+    # plain HTTP(S); the GIAB release is mirrored in the public s3://giab
+    # bucket, read anonymously (a network that blocks S3 stops these reads).
     "hg003_vcf": "s3://giab/release/AshkenazimTrio/HG003_NA24149_father/"
     "NISTv4.2.1/GRCh38/HG003_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
     "hg004_vcf": "s3://giab/release/AshkenazimTrio/HG004_NA24143_mother/"
@@ -220,6 +241,12 @@ def annotate() -> None:
         plugin_cache_root=str(PLUGIN_ROOT),
         plugins=PLUGINS,
     )
+    if SMOKE:
+        # Region pushdown: vepyr reads only these contigs of the indexed VCF.
+        in_chroms = pl.col("chrom") == f"chr{CHROMS[0]}"
+        for c in CHROMS[1:]:
+            in_chroms = in_chroms | (pl.col("chrom") == f"chr{c}")
+        lf = lf.filter(in_chroms)
     t0 = time.perf_counter()
     lf.select(*VARIANT_COLS, *CSQ_COLS).sink_parquet(ANNOTATED, row_group_size=50_000)
     seconds = time.perf_counter() - t0
@@ -236,8 +263,7 @@ def annotate() -> None:
                 "vepyr": vepyr.__version__,
                 "polars": pl.__version__,
                 "polars_bio": pb.__version__,
-                "machine": platform.platform(),
-                "cpu": platform.processor(),
+                "chroms": CHROMS,
                 "host": machine(),
                 "cache": json.loads(download.read_text())
                 if download.exists()
@@ -335,9 +361,7 @@ def read_gff3() -> dict[str, pl.DataFrame]:
 
     gff = timed("gff3", "Polars read_csv (HTTPS)", fn)
     attr = lambda key: pl.col("attributes").str.extract(f"(?:^|;){key}=([^;]+)")  # noqa: E731
-    gff = gff.filter(
-        pl.col("seqid").is_in([str(c) for c in range(1, 23)])
-    ).with_columns(
+    gff = gff.filter(pl.col("seqid").is_in(CHROMS)).with_columns(
         chrom=pl.lit("chr") + pl.col("seqid"),
         ID=attr("ID"),
         Parent=attr("Parent"),
@@ -382,7 +406,10 @@ def mane_records(ann: pl.LazyFrame) -> pl.LazyFrame:
         .explode(lists, empty_as_null=True)
         .filter(pl.col("MANE_SELECT").is_not_null())
         .with_columns(
+            # A variant with no gnomAD frequency counts as rare (af = 0);
+            # af_missing keeps these apart in summary.json.
             af=pl.max_horizontal("gnomADe_AF", "gnomADg_AF").fill_null(0.0),
+            af_missing=pl.col("gnomADe_AF").is_null() & pl.col("gnomADg_AF").is_null(),
             n_alt=pl.col("GT").str.count_matches("1"),
             exon_k=pl.col("EXON").str.extract(r"^(\d+)/").cast(pl.Int32),
             exon_n=pl.col("EXON").str.extract(r"/(\d+)$").cast(pl.Int32),
@@ -453,8 +480,10 @@ def analyze() -> None:
     plof = plof.join(penult, on=["vid", "Feature"], how="left").with_columns(
         pl.col("f_50bp").fill_null(False)
     )
-    # Tier 2 flags: canonical splice-site variant without SpliceAI support,
-    # or a benign ClinVar classification.
+    # Tier 2 flags: canonical splice-site variant (without a premature stop)
+    # whose highest SpliceAI delta score is below 0.2, or a benign ClinVar
+    # classification. A splice-site variant without a SpliceAI score (mostly
+    # indels, which the SpliceAI cache covers only in part) is kept.
     plof = plof.with_columns(
         f_spliceai=pl.col("Consequence").str.contains(SPLICE_RE)
         & ~pl.col("Consequence").str.contains(PTC_RE)
@@ -499,16 +528,25 @@ def analyze() -> None:
             "missense|synonymous|stop_|start_|frameshift|inframe|splice_(acceptor|donor)_variant|protein_altering|coding_sequence"
         )
     )
-    t1 = plof.filter(~pl.col("f_last_exon") & ~pl.col("f_ref_minor"))
+    # A record whose last-exon flag cannot be computed (a frameshift with no
+    # exon number) is neither flagged nor kept; summary.json counts these
+    # variants as not assessable, so flagged + kept + not assessable = pLoF.
+    t1 = plof.filter((~pl.col("f_last_exon") & ~pl.col("f_ref_minor")).fill_null(False))
     t2 = t1.filter(~pl.col("f_spliceai") & ~pl.col("f_clinvar_benign"))
     t3 = t2.filter(~pl.col("f_50bp") & ~pl.col("f_segdup") & ~pl.col("f_lowmap"))
-    hc = t3
+    # Sorted, so that a variant with several kept MANE records always reports
+    # the same one (in this genome every pLoF variant has a single record).
+    hc = t3.sort("vid", "Feature")
+    flagged_vid = plof.filter(pl.col("flagged").fill_null(False))["vid"].unique()
+    assessed = pl.concat([hc["vid"], flagged_vid]).unique()
+    not_assessable = plof.filter(~pl.col("vid").is_in(assessed.implode()))
+    chrom_label = "chr1-22" if not SMOKE else "chr" + ",".join(CHROMS)
     funnel = [
-        ("All variants (GIAB v4.2.1, chr1-22)", "input", n_variants),
+        (f"All variants (GIAB v4.2.1, {chrom_label})", "input", n_variants),
         ("Coding or splice-site, MANE Select", "tier 1", n_var(coding)),
         ("pLoF, MANE Select", "tier 1", n_var(plof)),
         ("not in last exon, reference allele not minor", "tier 1", n_var(t1)),
-        ("SpliceAI-supported, not ClinVar benign", "tier 2", n_var(t2)),
+        ("SpliceAI >= 0.2 or unscored, not ClinVar benign", "tier 2", n_var(t2)),
         ("outside segdups / low mappability, 50-bp rule", "tier 3", n_var(t3)),
     ]
     pl.DataFrame(funnel, schema=["step", "tier", "variants"], orient="row").write_csv(
@@ -528,16 +566,29 @@ def analyze() -> None:
     )
     flag_counts.write_csv(RESULTS / "lof_flags.tsv", separator="\t")
 
-    hc_var = hc.group_by("vid").agg(pl.col("rare").first(), pl.col("hom").first())
+    hc_var = hc.group_by("vid", maintain_order=True).agg(
+        pl.col("rare", "hom", "af_missing").first()
+    )
+    splice_only = pl.col("Consequence").str.contains(SPLICE_RE) & ~pl.col(
+        "Consequence"
+    ).str.contains(PTC_RE)
+    hc_unscored = hc.filter(splice_only, pl.col("spliceai_max").is_null())
     lof_summary = {
         "plof_variants": n_var(plof),
         "hc_variants": hc_var.height,
         "hc_rare": hc_var.filter(pl.col("rare")).height,
+        # hc_rare = hc_rare_af_lt1 (AF below 1%) + hc_rare_no_af (no gnomAD AF)
+        "hc_rare_af_lt1": hc_var.filter(pl.col("rare"), ~pl.col("af_missing")).height,
+        "hc_rare_no_af": hc_var.filter(pl.col("rare"), pl.col("af_missing")).height,
         "hc_common": hc_var.filter(~pl.col("rare")).height,
         "hc_hom": hc_var.filter(pl.col("hom")).height,
         "hc_rare_hom": hc_var.filter(pl.col("rare") & pl.col("hom")).height,
         "hc_genes": hc["SYMBOL"].n_unique(),
-        "flagged_variants": n_var(plof.filter(pl.col("flagged"))),
+        "hc_spliceai_unscored": n_var(hc_unscored),
+        "hc_spliceai_unscored_genes": sorted(hc_unscored["SYMBOL"].unique().to_list()),
+        "flagged_variants": flagged_vid.len(),
+        "not_assessable": n_var(not_assessable),
+        "not_assessable_genes": sorted(not_assessable["SYMBOL"].unique().to_list()),
     }
     plof.drop("vid").sort("chrom", "start").write_csv(
         RESULTS / "plof_records.tsv", separator="\t"
@@ -634,7 +685,7 @@ def analyze() -> None:
     )
     hc_rare_rec = (
         hc.filter(pl.col("rare"))
-        .unique("vid", maintain_order=True)
+        .unique("vid", keep="first", maintain_order=True)  # hc is sorted
         .join(clingen, on="SYMBOL", how="left")
     )
 
@@ -648,14 +699,43 @@ def analyze() -> None:
     cand = one_based(cand)
     origin = cand.select("vid")
     for parent, who in (("hg003", "father"), ("hg004", "mother")):
+        # polars-bio joins the alleles of a multiallelic record with "|". Each
+        # allele gets its own row, and the genotype is rewritten for it: its
+        # own index becomes 1 and any other alternate allele 0, so that "1"
+        # means "carries the child's allele". Both tables hold the VCF POS
+        # (1-based) in `start`, so a plain equi-join on the alleles is right.
         vcf = (
             read_parent(f"{parent}_vcf")
-            .with_columns(pl.col("alt").str.split(","))
-            .explode("alt", empty_as_null=True)
+            .with_columns(pl.col("alt").str.split("|"))
+            .with_columns(
+                allele=pl.int_ranges(1, pl.col("alt").list.len() + 1).cast(
+                    pl.List(pl.String)
+                ),
+                gts=pl.col("GT").str.replace_all("|", "/", literal=True).str.split("/"),
+            )
+            .explode("alt", "allele", empty_as_null=True)
         )
+
+        def recode(i: int) -> pl.Expr:
+            a = pl.col("gts").list.get(i, null_on_oob=True)
+            return (
+                pl.when(a.is_null())
+                .then(None)
+                .when(a == pl.col("allele"))
+                .then(pl.lit("1"))
+                .when(a == ".")
+                .then(pl.lit("."))
+                .otherwise(pl.lit("0"))
+            )
+
+        vcf = vcf.with_columns(
+            GT=pl.concat_str(recode(0), recode(1), separator="/", ignore_nulls=True)
+        ).select("chrom", "start", "ref", "alt", "GT")
         gt = cand.join(vcf, on=["chrom", "start", "ref", "alt"], how="left").select(
             "vid", pl.col("GT_right").alias(who)
         )
+        if not SMOKE and gt[who].is_null().all():
+            raise RuntimeError(f"no candidate matched a record in the {who}'s VCF")
         inbed = pb.overlap(
             cand.select("chrom", "start", "end", "vid"),
             bench[parent],
@@ -748,7 +828,9 @@ def analyze() -> None:
     biallelic.write_csv(RESULTS / "biallelic.tsv", separator="\t")
 
     # ---- Callability of MANE coding sequence (polars-bio coverage) --------
-    cds = one_based(gff["cds"])
+    # Genes of a cluster (PCDHA, PCDHG, UGT1A) share CDS intervals, so the
+    # per-interval results are joined on a row id, not on coordinates.
+    cds = one_based(gff["cds"].with_row_index("cds_id"))
     cov = pb.coverage(cds, bench["hg002"]).collect().rename({"coverage": "callable_bp"})
     for name, regions in (
         ("segdup", segdups),
@@ -758,9 +840,11 @@ def analyze() -> None:
         part = (
             pb.coverage(cds, regions)
             .collect()
-            .select("chrom", "start", "end", pl.col("coverage").alias(f"{name}_bp"))
+            .select("cds_id", pl.col("coverage").alias(f"{name}_bp"))
         )
-        cov = cov.join(part, on=["chrom", "start", "end"], how="left")
+        cov = cov.join(part, on="cds_id", how="left")
+    if cov.height != cds.height:
+        raise RuntimeError(f"{cov.height} coverage rows for {cds.height} CDS intervals")
     callab = (
         cov.with_columns(cds_bp=pl.col("end") - pl.col("start") + 1)
         .group_by("Feature")
@@ -784,6 +868,7 @@ def analyze() -> None:
 
     t_total = time.perf_counter() - t_start
     summary = {
+        "chroms": CHROMS,
         "variants": n_variants,
         "mane_records": rec.height,
         "lof": lof_summary,
@@ -847,6 +932,7 @@ def session() -> None:
                     "analyze_stage": round(t2 - t1, 1),
                     "session_total": round(t2 - T_SESSION, 1),
                 },
+                "chroms": CHROMS,
                 "host": machine(),
                 "versions": {
                     "vepyr": vepyr.__version__,
@@ -870,6 +956,12 @@ def main() -> None:
     )
     parser.add_argument("stage", choices=["all", "annotate", "analyze"])
     args = parser.parse_args()
+    # analyze reads only the annotated Parquet file and URLs.
+    local = args.stage != "analyze" or "HG002_ANNOTATED" not in os.environ
+    if local and not os.environ.get("HG002_DATA"):
+        parser.error("set HG002_DATA to the directory with the inputs (see README.md)")
+    if SMOKE:
+        print(f"smoke mode: chromosomes {','.join(CHROMS)} -> {RESULTS}", flush=True)
     {"all": session, "annotate": annotate, "analyze": analyze}[args.stage]()
 
 
